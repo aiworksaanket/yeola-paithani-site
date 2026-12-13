@@ -1,0 +1,15 @@
+{
+  "_note": "Fixed image slots outside the saree catalog. Saree photos are listed per saree in data/sarees.sample.json. scripts/photos.mjs and the pages both read this file.",
+  "hero": "/images/hero.jpg",
+  "loom": "/images/story/loom.jpg",
+  "shop": "/images/story/shop.jpg",
+  "steps": [
+    "/images/story/step-1-design.jpg",
+    "/images/story/step-2-yarn.jpg",
+    "/images/story/step-3-loom.jpg",
+    "/images/story/step-4-weave.jpg",
+    "/images/story/step-5-finish.jpg"
+  ],
+  "loomStill": "/images/story/loom-video-still.jpg",
+  "brides": ["/images/brides/bride-1.jpg", "/images/brides/bride-2.jpg", "/images/brides/bride-3.jpg"]
+}

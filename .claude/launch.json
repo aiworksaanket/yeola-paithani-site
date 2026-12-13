@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "paithani-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/sanketbhosale/yeola-paithani-site",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3107"
+      ],
+      "port": 3107
+    },
+    {
+      "name": "paithani-lan",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/sanketbhosale/yeola-paithani-site",
+        "run",
+        "start",
+        "--",
+        "-H",
+        "0.0.0.0",
+        "-p",
+        "3108"
+      ],
+      "port": 3108
+    }
+  ]
+}

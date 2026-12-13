@@ -1,0 +1,294 @@
+[
+  {
+    "code": "YP-014",
+    "slug": "yp-014",
+    "name": "Rani pink Pure Paithani",
+    "type": "Pure",
+    "colour": "Rani pink",
+    "motif": "Mor (peacock)",
+    "border": "Narali",
+    "price": 18500,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-014-1.jpg",
+      "/images/sarees/yp-014-2.jpg",
+      "/images/sarees/yp-014-3.jpg",
+      "/images/sarees/yp-014-4.jpg",
+      "/images/sarees/yp-014-5.jpg"
+    ],
+    "occasions": [
+      "Bridal",
+      "Festive"
+    ],
+    "isNew": true,
+    "silkMark": false,
+    "description": "A rani pink silk saree with a pair of peacocks woven into the pallu. The Narali border runs the full length in gold zari.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-022",
+    "slug": "yp-022",
+    "name": "Haldi yellow bridal Pure Paithani",
+    "type": "Pure",
+    "colour": "Haldi yellow with wine border",
+    "motif": "Bangadi Mor",
+    "border": "Pankhi",
+    "price": 26000,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-022-1.jpg",
+      "/images/sarees/yp-022-2.jpg",
+      "/images/sarees/yp-022-3.jpg",
+      "/images/sarees/yp-022-4.jpg",
+      "/images/sarees/yp-022-5.jpg"
+    ],
+    "occasions": [
+      "Bridal"
+    ],
+    "isNew": true,
+    "silkMark": false,
+    "description": "A haldi yellow saree with a wine Pankhi border, woven for a bride. The pallu carries the Bangadi Mor, peacocks set inside a bangle-shaped frame.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-031",
+    "slug": "yp-031",
+    "name": "Peacock green Semi Paithani",
+    "type": "Semi",
+    "colour": "Peacock green",
+    "motif": "Mor and Kamal",
+    "border": "Narali",
+    "price": 7200,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-031-1.jpg",
+      "/images/sarees/yp-031-2.jpg",
+      "/images/sarees/yp-031-3.jpg",
+      "/images/sarees/yp-031-4.jpg",
+      "/images/sarees/yp-031-5.jpg"
+    ],
+    "occasions": [
+      "Festive"
+    ],
+    "isNew": true,
+    "silkMark": false,
+    "description": "A peacock green Semi Paithani, woven on a power loom. The pallu pairs peacocks with lotus flowers in tested zari.",
+    "fabric": "Silk",
+    "zari": "Tested zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-007",
+    "slug": "yp-007",
+    "name": "Wine Pure Paithani with lotus pallu",
+    "type": "Pure",
+    "colour": "Wine",
+    "motif": "Kamal (lotus)",
+    "border": "Pankhi",
+    "price": 22000,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-007-1.jpg",
+      "/images/sarees/yp-007-2.jpg",
+      "/images/sarees/yp-007-3.jpg",
+      "/images/sarees/yp-007-4.jpg",
+      "/images/sarees/yp-007-5.jpg"
+    ],
+    "occasions": [
+      "Bridal"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "A deep wine silk saree with lotus flowers across the pallu. The Pankhi border is woven in gold zari.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-045",
+    "slug": "yp-045",
+    "name": "Ivory Semi Paithani with parrot pallu",
+    "type": "Semi",
+    "colour": "Ivory",
+    "motif": "Muniya (parrot)",
+    "border": "Narali",
+    "price": 5800,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-045-1.jpg",
+      "/images/sarees/yp-045-2.jpg",
+      "/images/sarees/yp-045-3.jpg",
+      "/images/sarees/yp-045-4.jpg",
+      "/images/sarees/yp-045-5.jpg"
+    ],
+    "occasions": [
+      "Festive"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "An ivory Semi Paithani with rows of Muniya parrots on the pallu. A light saree for festivals and daytime functions.",
+    "fabric": "Silk",
+    "zari": "Tested zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-052",
+    "slug": "yp-052",
+    "name": "Purple Pure Paithani with vine pallu",
+    "type": "Pure",
+    "colour": "Purple",
+    "motif": "Asawalli (flowering vine)",
+    "border": "Pankhi",
+    "price": 29500,
+    "status": "Reserved",
+    "photos": [
+      "/images/sarees/yp-052-1.jpg",
+      "/images/sarees/yp-052-2.jpg",
+      "/images/sarees/yp-052-3.jpg",
+      "/images/sarees/yp-052-4.jpg",
+      "/images/sarees/yp-052-5.jpg"
+    ],
+    "occasions": [
+      "Bridal"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "A purple silk saree with the Asawalli flowering vine climbing across the pallu. The vine and the Pankhi border are woven in gold zari.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-018",
+    "slug": "yp-018",
+    "name": "Orange Semi Paithani with coin motifs",
+    "type": "Semi",
+    "colour": "Orange",
+    "motif": "Ashrafi (coin)",
+    "border": "Narali",
+    "price": 9500,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-018-1.jpg",
+      "/images/sarees/yp-018-2.jpg",
+      "/images/sarees/yp-018-3.jpg",
+      "/images/sarees/yp-018-4.jpg",
+      "/images/sarees/yp-018-5.jpg"
+    ],
+    "occasions": [
+      "Festive"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "An orange Semi Paithani with Ashrafi coin motifs on the pallu and body. Woven on a power loom with tested zari.",
+    "fabric": "Silk",
+    "zari": "Tested zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-063",
+    "slug": "yp-063",
+    "name": "Sky blue Pure Paithani with swan pallu",
+    "type": "Pure",
+    "colour": "Sky blue",
+    "motif": "Hans (swan)",
+    "border": "Narali",
+    "price": 14800,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-063-1.jpg",
+      "/images/sarees/yp-063-2.jpg",
+      "/images/sarees/yp-063-3.jpg",
+      "/images/sarees/yp-063-4.jpg",
+      "/images/sarees/yp-063-5.jpg"
+    ],
+    "occasions": [
+      "Festive"
+    ],
+    "isNew": true,
+    "silkMark": false,
+    "description": "A sky blue silk saree with swans woven into the pallu. The Narali border is finished in gold zari.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-027",
+    "slug": "yp-027",
+    "name": "Black Semi Paithani with Popat-Maina pallu",
+    "type": "Semi",
+    "colour": "Black",
+    "motif": "Popat-Maina",
+    "border": "Pankhi",
+    "price": 6500,
+    "status": "Sold",
+    "photos": [
+      "/images/sarees/yp-027-1.jpg",
+      "/images/sarees/yp-027-2.jpg",
+      "/images/sarees/yp-027-3.jpg",
+      "/images/sarees/yp-027-4.jpg",
+      "/images/sarees/yp-027-5.jpg"
+    ],
+    "occasions": [
+      "Festive"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "A black Semi Paithani with the Popat-Maina, a parrot and a myna, on the pallu. The Pankhi border is woven in tested zari.",
+    "fabric": "Silk",
+    "zari": "Tested zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  },
+  {
+    "code": "YP-071",
+    "slug": "yp-071",
+    "name": "Green Pure Paithani with peacock pallu",
+    "type": "Pure",
+    "colour": "Morphankhi green",
+    "motif": "Mor (peacock)",
+    "border": "Narali",
+    "price": 16000,
+    "status": "Available",
+    "photos": [
+      "/images/sarees/yp-071-1.jpg",
+      "/images/sarees/yp-071-2.jpg",
+      "/images/sarees/yp-071-3.jpg",
+      "/images/sarees/yp-071-4.jpg",
+      "/images/sarees/yp-071-5.jpg"
+    ],
+    "occasions": [
+      "Bridal",
+      "Festive"
+    ],
+    "isNew": false,
+    "silkMark": false,
+    "description": "A Morphankhi green silk saree, the green of a peacock's feather, with peacocks on the pallu. The Narali border runs in gold zari.",
+    "fabric": "Silk",
+    "zari": "Gold zari",
+    "length": "6.3 m including blouse piece",
+    "blousePiece": "Included, unstitched",
+    "isSample": true
+  }
+]
