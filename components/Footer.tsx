@@ -4,7 +4,8 @@ import { InstagramIcon, LoomIcon, ReverseIcon, TruckIcon, VideoCallIcon, WhatsAp
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 import { Wordmark } from "@/components/Wordmark";
 import { en } from "@/content/en";
-import { site, whatsappNumber } from "@/content/site";
+import { getShop } from "@/lib/shop";
+import { callNumber } from "@/lib/shopDetails";
 
 const SHOP = [
   { href: "/collection", label: en.nav.collection },
@@ -31,8 +32,9 @@ const headClass = "font-serif text-[17px] text-on-dark";
  * (wordmark, a short note about the shop, Shop and Help links, visit details), and a row of women
  * in Paithani sarees drawn for this site (public/art, made by scripts/make-footer-art.mjs).
  */
-export function Footer() {
-  const tel = whatsappNumber();
+export async function Footer() {
+  const shop = await getShop();
+  const tel = callNumber(shop);
   return (
     <div data-site-end className="mt-14 md:mt-20">
       <section aria-labelledby="trust-title" className="border-t border-line bg-paper px-4 py-10 md:py-12">
@@ -60,8 +62,8 @@ export function Footer() {
             </div>
             <div>
               <p className="max-w-md text-[0.875rem] leading-relaxed text-on-dark/70">{en.footer.about}</p>
-              <p className="mt-5 text-[0.875rem] leading-relaxed text-on-dark/90">{site.address}</p>
-              <p className="text-[0.875rem] leading-relaxed text-on-dark/70">{site.hours}</p>
+              <p className="mt-5 text-[0.875rem] leading-relaxed text-on-dark/90">{shop.address}</p>
+              <p className="text-[0.875rem] leading-relaxed text-on-dark/70">{shop.hours}</p>
               <ul className="mt-2 flex flex-wrap gap-x-6">
                 <li>
                   <WhatsAppLink intent={{ type: "chat" }} className={`${linkClass} gap-2 text-on-dark/90`}>
@@ -108,9 +110,9 @@ export function Footer() {
             </div>
           </div>
           <div className="mt-8 flex items-center justify-between gap-4 text-[0.8125rem] text-on-dark/60 md:mt-10">
-            <p>{en.footer.copyright(site.shopName)}</p>
-            {site.instagramUrl && (
-              <a href={site.instagramUrl} aria-label={en.footer.instagram} className="grid size-11 place-items-center text-on-dark" rel="noopener noreferrer" target="_blank">
+            <p>{en.footer.copyright(shop.shopName)}</p>
+            {shop.instagramUrl && (
+              <a href={shop.instagramUrl} aria-label={en.footer.instagram} className="grid size-11 place-items-center text-on-dark" rel="noopener noreferrer" target="_blank">
                 <InstagramIcon size={20} />
               </a>
             )}

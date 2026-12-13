@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+// Saree photos added in /admin live in Supabase Storage; the image service may fetch them from there.
+const supabaseHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+  } catch {
+    return "";
+  }
+})();
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -9,6 +18,9 @@ const nextConfig: NextConfig = {
     // lighter) because it is the first thing a phone has to download.
     qualities: [50, 60],
     localPatterns: [{ pathname: "/images/**", search: "" }],
+    remotePatterns: supabaseHost
+      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/saree-photos/**" }]
+      : [],
     // Portrait 4:5 photos up to full width on a large desktop.
     deviceSizes: [360, 414, 640, 768, 1080, 1280, 1600, 1920],
   },

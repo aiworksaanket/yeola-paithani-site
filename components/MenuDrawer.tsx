@@ -8,7 +8,7 @@ import { Sheet } from "@/components/Sheet";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 import { Wordmark } from "@/components/Wordmark";
 import { en } from "@/content/en";
-import { site } from "@/content/site";
+import { useShop } from "@/components/ShopProvider";
 
 const rowClass = "flex min-h-14 w-full items-center justify-between gap-3 border-b border-line px-5 text-left font-serif text-[19px] font-medium text-heading";
 
@@ -28,6 +28,7 @@ const LINKS_AFTER = [
 /** The phone and tablet menu: slides in from the left; colour and motif open a sub-panel over it. */
 export function MenuDrawer({ open, onClose, data }: { open: boolean; onClose: () => void; data: NavData }) {
   const [sub, setSub] = useState<"colour" | "motif" | null>(null);
+  const shop = useShop();
   const close = () => {
     setSub(null);
     onClose();
@@ -101,7 +102,7 @@ export function MenuDrawer({ open, onClose, data }: { open: boolean; onClose: ()
           <WhatsAppIcon size={18} />
           {en.nav.chat}
         </WhatsAppLink>
-        <p className="mt-3 text-center text-[0.8125rem] text-muted">{site.hours}</p>
+        <p className="mt-3 text-center text-[0.8125rem] text-muted">{shop.hours}</p>
       </div>
     </Sheet>
   );

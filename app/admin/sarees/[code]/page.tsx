@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { SareeForm } from "@/components/admin/SareeForm";
+import { SavedBanner } from "@/components/admin/SavedBanner";
+import { HideButton } from "@/components/admin/HideButton";
+import { admin } from "@/content/admin";
+import { requireAdmin } from "@/lib/admin";
+import { formContext, loadSaree, rowToInput } from "@/lib/adminSarees";
+
+export default async function EditSaree({ params, searchParams }: PageProps<"/admin/sarees/[code]">) {
+  const a = await requireAdmin();
+  const { code } = await params;
+  const row = await loadSaree(a, code);
+  if (!row) notFound();
+  const { occasionChoices } = await formContext(a);
+  const saved = (await searchParams).saved === "1";
+  const t = admin.form;
+  return (
+    <div>
+      <Link href="/admin/sarees" className="inline-flex min-h-11 items-center text-[14px] text-muted">‹ {t.back}</Link>
+      <h1 className="text-[28px]">{t.editTitle(row.code)}</h1>
+      {saved && <SavedBanner path={`/s/${row.code.toLowerCase()}`} hidden={row.hidden} />}
+      {row.hidden && <p className="mt-4 rounded-[var(--radius-card)] border border-line bg-paper p-4 text-[14px]">{t.hiddenNote}</p>}
+      <div className="mt-2">
+        <SareeForm key={row.updated_at} shopId={a.shop.id} code={row.code} nextCode={row.code} initial={rowToInput(row)} occasionChoices={occasionChoices} />
+      </div>
+      <div className="mt-8 grid gap-3">
+        <Link href={`/admin/sarees/new?from=${row.code.toLowerCase()}`} className="btn btn-pill w-full">{t.duplicate}</Link>
+        <HideButton code={row.code} hidden={row.hidden} />
+      </div>
+    </div>
+  );
+}

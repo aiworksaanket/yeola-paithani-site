@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { site, whatsappNumber } from "@/content/site";
+import { useShop } from "@/components/ShopProvider";
 import { readRef, siteUrl, useIsDesktop } from "@/lib/client";
 import { trackWhatsAppTap, type TapType } from "@/lib/track";
+import type { ShopDetails } from "@/lib/shopDetails";
 import type { CardSaree } from "@/lib/types";
 import {
   normalizeNumber,
@@ -23,9 +24,9 @@ export type WhatsAppIntent =
   | { type: "shortlist"; sarees: CardSaree[]; details: ShopperDetails };
 
 /** Built at tap time from the sarees actually chosen, the visit's ref and the site address. */
-export function buildWhatsAppUrl(intent: WhatsAppIntent): { url: string; codes: string[]; ref: string | null } {
+export function buildWhatsAppUrl(intent: WhatsAppIntent, shop: ShopDetails): { url: string; codes: string[]; ref: string | null } {
   const ref = readRef();
-  const opts = { siteUrl: siteUrl(), showPrices: site.showPrices, ref };
+  const opts = { siteUrl: siteUrl(), showPrices: shop.showPrices, ref };
   let message: string;
   let codes: string[] = [];
   switch (intent.type) {
@@ -42,13 +43,13 @@ export function buildWhatsAppUrl(intent: WhatsAppIntent): { url: string; codes: 
       break;
     case "chat":
       // A plain chat with nothing typed, for general questions.
-      return { url: `https://wa.me/${normalizeNumber(whatsappNumber())}`, codes, ref };
+      return { url: `https://wa.me/${normalizeNumber(shop.whatsappNumber)}`, codes, ref };
     case "shortlist":
       message = shortlistMessage(intent.sarees, intent.details, opts);
       codes = intent.sarees.map((s) => s.code);
       break;
   }
-  return { url: waLink(whatsappNumber(), message), codes, ref };
+  return { url: waLink(shop.whatsappNumber, message), codes, ref };
 }
 
 /**
@@ -67,16 +68,17 @@ export function WhatsAppLink({
   ariaLabel?: string;
 }) {
   const desktop = useIsDesktop();
+  const shop = useShop();
   const tapType: TapType = intent.type;
   return (
     <a
-      href={`https://wa.me/${normalizeNumber(whatsappNumber())}`}
+      href={`https://wa.me/${normalizeNumber(shop.whatsappNumber)}`}
       target={desktop ? "_blank" : undefined}
       rel="noopener noreferrer"
       className={className}
       aria-label={ariaLabel}
       onClick={(event) => {
-        const { url, codes, ref } = buildWhatsAppUrl(intent);
+        const { url, codes, ref } = buildWhatsAppUrl(intent, shop);
         event.currentTarget.href = url;
         trackWhatsAppTap(tapType, codes, ref);
       }}

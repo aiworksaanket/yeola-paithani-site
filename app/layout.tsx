@@ -1,18 +1,7 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Arapey, Cormorant_Garamond, Roboto } from "next/font/google";
-import { AnnouncementBar } from "@/components/DemoStrip";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-import { MetaPixel } from "@/components/MetaPixel";
-import { PageTransition } from "@/components/PageTransition";
-import { RefCapture } from "@/components/RefCapture";
-import { RevealOnScroll } from "@/components/Reveal";
-import { en } from "@/content/en";
-import { site } from "@/content/site";
-import { getSarees } from "@/lib/catalog";
-import { facets, sortForDisplay } from "@/lib/filters";
-import { toCard } from "@/lib/types";
+import { ShopProvider } from "@/components/ShopProvider";
+import { getShop } from "@/lib/shop";
 import "./globals.css";
 
 // Serif: Arapey, a calm book serif for headings, names, prices and nav (the Gehen-style pass,
@@ -46,14 +35,17 @@ const roboto = Roboto({
 
 const description = "Paithani sarees from Yeola, Maharashtra. Browse, shortlist, and ask on WhatsApp.";
 
-export const metadata: Metadata = {
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
-  title: { default: site.shopName, template: `%s · ${site.shopName}` },
-  description,
-  openGraph: { title: site.shopName, description, type: "website", locale: "en_IN" },
-  // The demo should not be indexed by search engines.
-  robots: site.isDemo ? { index: false, follow: false } : undefined,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const shop = await getShop();
+  return {
+    metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+    title: { default: shop.shopName, template: `%s · ${shop.shopName}` },
+    description,
+    openGraph: { title: shop.shopName, description, type: "website", locale: "en_IN" },
+    // The demo should not be indexed by search engines.
+    robots: shop.hideFromSearch ? { index: false, follow: false } : undefined,
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#fcf7ef",
@@ -63,25 +55,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const sarees = await getSarees();
-  const cards = sortForDisplay(sarees).map(toCard);
-  const { colours, motifs } = facets(cards);
+  const shop = await getShop();
   return (
     <html lang="en" className={`${arapey.variable} ${cormorantItalic.variable} ${roboto.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <a href="#main" className="sr-only z-50 rounded-[var(--radius-btn)] bg-peacock px-4 py-3 text-on-dark focus:not-sr-only focus:fixed focus:left-2 focus:top-2">
-          {en.skipToContent}
-        </a>
-        <AnnouncementBar />
-        <Header data={{ cards, colours, motifs, showPrices: site.showPrices }} />
-        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
-          <PageTransition>{children}</PageTransition>
-        </main>
-        <Footer />
-        <RefCapture />
-        <RevealOnScroll />
-        <MetaPixel />
-        <Analytics />
+        <ShopProvider shop={shop}>{children}</ShopProvider>
       </body>
     </html>
   );

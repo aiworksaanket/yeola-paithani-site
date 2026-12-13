@@ -1,18 +1,24 @@
 /**
- * The catalog. Reads the owner's Google Sheet (published as CSV) when SHEET_CSV_URL is set,
- * otherwise the local sample file. Cached and regenerated every 5 minutes, so an owner's
- * change shows up within about 5 minutes without a redeploy.
+ * The catalog. In order of preference:
+ *   1. Supabase, when NEXT_PUBLIC_SUPABASE_URL and its key are set. Saves in /admin refresh it at once.
+ *   2. The owner's Google Sheet (published as CSV) when SHEET_CSV_URL is set, re-read every 5 minutes.
+ *   3. The local file data/sarees.sample.json, which is also the fallback if the others fail.
  */
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import videoOrder from "@/content/videos.json";
 import sample from "@/data/sarees.sample.json";
 import { csvToRecords } from "@/lib/csv";
 import { sortForDisplay } from "@/lib/filters";
 import { toCard, type Saree } from "@/lib/types";
+import { sareeFromRow, type SareeRow } from "@/lib/db";
+import { shopSlug, supabaseConfigured } from "@/lib/supabase/config";
+import { publicClient } from "@/lib/supabase/public";
 import { rowsToSarees } from "@/lib/validate";
+
+export const CATALOG_TAG = "catalog";
 import { pickVideoSarees, type VideoSaree } from "@/lib/videos";
 
 /** The last catalog read successfully from the sheet, kept in memory for this server instance. */
@@ -36,7 +42,8 @@ async function readSheet(url: string): Promise<Saree[]> {
 function keepExistingPhotos(sarees: Saree[]): Saree[] {
   const publicDir = path.join(process.cwd(), "public");
   if (!fs.existsSync(path.join(publicDir, "images"))) return sarees;
-  const exists = (p: string) => fs.existsSync(path.join(publicDir, p));
+  // Photos in Supabase Storage are full addresses; only files under public/ are checked.
+  const exists = (p: string) => !p.startsWith("/") || fs.existsSync(path.join(publicDir, p));
   return sarees.map((s) => ({
     ...s,
     photos: s.photos.filter(exists),
@@ -44,10 +51,38 @@ function keepExistingPhotos(sarees: Saree[]): Saree[] {
   }));
 }
 
+async function readDatabase(): Promise<Saree[]> {
+  const { data, error } = await publicClient()
+    .from("sarees")
+    .select("*, shops!inner(slug)")
+    .eq("shops.slug", shopSlug)
+    .eq("hidden", false)
+    .order("sort_order", { ascending: true })
+    .order("code", { ascending: true });
+  if (error) throw new Error(error.message);
+  const sarees = (data as SareeRow[]).map(sareeFromRow);
+  if (!sarees.length) throw new Error("the shop has no sarees yet");
+  return sarees;
+}
+
 export async function getSarees(): Promise<Saree[]> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 60 * 60 * 24 * 30 });
+  cacheTag(CATALOG_TAG);
 
+  if (supabaseConfigured()) {
+    // Saves in /admin refresh the catalog at once (updateTag); the hour is only a safety net.
+    cacheLife({ stale: 300, revalidate: 3600, expire: 60 * 60 * 24 * 30 });
+    try {
+      const sarees = await readDatabase();
+      lastGood = sarees;
+      return keepExistingPhotos(sarees);
+    } catch (error) {
+      console.error(`[catalog] could not read Supabase: ${(error as Error).message}`);
+      return keepExistingPhotos(lastGood ?? (sample as Saree[]));
+    }
+  }
+
+  cacheLife({ stale: 300, revalidate: 300, expire: 60 * 60 * 24 * 30 });
   const url = process.env.SHEET_CSV_URL;
   if (!url) return keepExistingPhotos(sample as Saree[]);
 
@@ -95,6 +130,7 @@ export async function imageIfPresent(src: string): Promise<string | undefined> {
  */
 export async function getVideoSarees(): Promise<VideoSaree[]> {
   "use cache";
+  cacheTag(CATALOG_TAG);
   cacheLife({ stale: 300, revalidate: 300, expire: 60 * 60 * 24 * 30 });
   const sarees = sortForDisplay(await getSarees()).map(toCard);
   const publicDir = path.join(process.cwd(), "public");
