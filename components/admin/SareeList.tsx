@@ -73,12 +73,12 @@ export function SareeList({ sarees: initial, initialShow }: { sarees: ListSaree[
       {shown.length === 0 ? (
         <p className="py-10 text-center text-muted">{sarees.length ? t.noMatch : t.none}</p>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {shown.map((s) => {
             const state = s.hidden ? "Hidden" : s.status;
             return (
-              <li key={s.code} className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-paper p-2.5">
-                <Link href={`/admin/sarees/${s.code.toLowerCase()}`} className="flex min-w-0 flex-1 items-center gap-3">
+              <li key={s.code} className="flex min-w-0 items-center gap-3 rounded-[var(--radius-card)] border border-line bg-paper p-2.5">
+                <Link prefetch={false} href={`/admin/sarees/${s.code.toLowerCase()}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="relative block h-[84px] w-[67px] shrink-0 overflow-hidden rounded-[8px] bg-sand/50">
                     {s.cover && <Image src={s.cover} alt="" fill sizes="67px" className="object-cover" />}
                   </span>

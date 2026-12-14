@@ -54,7 +54,8 @@ export type SareeRow = {
 export function shopFromRow(row: ShopRow, fallback: ShopDetails): ShopDetails {
   return {
     shopName: row.name || fallback.shopName,
-    whatsappNumber: row.whatsapp_number || fallback.whatsappNumber,
+    // A real number has 10+ digits; the copied placeholder (91XXXXXXXXXX) falls back to the env number.
+    whatsappNumber: (row.whatsapp_number ?? "").replace(/\D/g, "").length >= 10 ? row.whatsapp_number.replace(/\D/g, "") : fallback.whatsappNumber,
     phone: row.phone ?? "",
     address: row.address ?? "",
     hours: row.hours ?? "",

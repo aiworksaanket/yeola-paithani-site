@@ -62,7 +62,7 @@ export const admin = {
     photos: "Photos",
     photosHelp: "Up to 5. The first is the cover. Take them in good daylight, the whole saree first.",
     takePhoto: "Take a photo",
-    pickPhotos: "Choose from gallery",
+    pickPhotos: "From gallery",
     uploading: "Uploading…",
     uploadFailed: "Upload failed. Tap to retry.",
     cover: "Cover",

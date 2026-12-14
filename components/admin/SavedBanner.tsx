@@ -13,7 +13,7 @@ export function SavedBanner({ path, hidden }: { path: string; hidden: boolean })
       <p className="font-serif text-[20px]">✓ {t.saved}</p>
       {!hidden && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Link href={path} target="_blank" className="btn btn-pill btn-pill-light">{t.viewOnSite}</Link>
+          <Link prefetch={false} href={path} target="_blank" className="btn btn-pill btn-pill-light">{t.viewOnSite}</Link>
           <button
             type="button"
             className="btn btn-pill btn-pill-light"

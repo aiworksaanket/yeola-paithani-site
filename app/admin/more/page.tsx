@@ -11,10 +11,10 @@ export default async function More() {
       <h1 className="text-[28px]">{t.title}</h1>
       <ul className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-line bg-paper">
         <li className="border-b border-line">
-          <Link href="/admin/shop" className="flex min-h-14 items-center justify-between px-4">{t.shop}<span aria-hidden="true">›</span></Link>
+          <Link prefetch={false} href="/admin/shop" className="flex min-h-14 items-center justify-between px-4">{t.shop}<span aria-hidden="true">›</span></Link>
         </li>
         <li>
-          <Link href="/" target="_blank" className="flex min-h-14 items-center justify-between px-4">{admin.viewSite}<span aria-hidden="true">↗</span></Link>
+          <Link prefetch={false} href="/" target="_blank" className="flex min-h-14 items-center justify-between px-4">{admin.viewSite}<span aria-hidden="true">↗</span></Link>
         </li>
       </ul>
       <div className="mt-8 rounded-[var(--radius-card)] border border-line bg-paper p-4">

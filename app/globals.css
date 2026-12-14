@@ -644,8 +644,13 @@ img[data-fade] {
   .switch {
     position: relative;
     width: 3.25rem;
-    height: 2rem;
+    height: 2.75rem;
     flex-shrink: 0;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: 0.375rem 0;
     border-radius: 999px;
     background: #cfc6b8;
     transition: background 160ms;
@@ -653,7 +658,7 @@ img[data-fade] {
   .switch::after {
     content: "";
     position: absolute;
-    top: 0.25rem;
+    top: 0.625rem;
     left: 0.25rem;
     width: 1.5rem;
     height: 1.5rem;
@@ -661,11 +666,18 @@ img[data-fade] {
     background: var(--color-paper);
     transition: transform 160ms;
   }
-  .switch[aria-checked="true"] {
+  .switch[aria-checked="true"]::before {
     background: var(--color-peacock);
   }
   .switch[aria-checked="true"]::after {
     transform: translateX(1.25rem);
+  }
+  .switch:focus-visible {
+    outline: none;
+  }
+  .switch:focus-visible::before {
+    outline: 2px solid var(--color-peacock);
+    outline-offset: 2px;
   }
   .status-dot {
     display: inline-block;

@@ -18,5 +18,8 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type) ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
   else if (code) ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
 
-  return NextResponse.redirect(new URL(ok ? "/admin" : "/admin/login?error=expired", url.origin));
+  // Back to the address the phone used (the server may listen on 0.0.0.0, which isn't one).
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
+  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  return NextResponse.redirect(new URL(ok ? "/admin" : "/admin/login?error=expired", `${proto}://${host}`));
 }

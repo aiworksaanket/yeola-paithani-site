@@ -20,7 +20,7 @@ export default async function AdminHome() {
       <p className="text-muted">{admin.home.hello}</p>
       <h1 className="text-[28px] leading-tight">{shop.name}</h1>
 
-      <Link href="/admin/sarees/new" className="mt-6 flex items-center gap-4 rounded-[16px] bg-peacock p-5 text-on-dark active:scale-[0.99]">
+      <Link prefetch={false} href="/admin/sarees/new" className="mt-6 flex items-center gap-4 rounded-[16px] bg-peacock p-5 text-on-dark active:scale-[0.99]">
         <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-on-dark/15 text-[28px] leading-none" aria-hidden="true">+</span>
         <span>
           <span className="block font-serif text-[22px]">{admin.home.add}</span>
@@ -32,7 +32,7 @@ export default async function AdminHome() {
       <ul className="mt-3 grid grid-cols-2 gap-3">
         {ORDER.map((s) => (
           <li key={s}>
-            <Link href={`/admin/sarees?show=${s}`} className="block rounded-[var(--radius-card)] border border-line bg-paper p-4">
+            <Link prefetch={false} href={`/admin/sarees?show=${s}`} className="block rounded-[var(--radius-card)] border border-line bg-paper p-4">
               <span className="block font-serif text-[30px] leading-none text-heading">{counts[s]}</span>
               <span className="mt-2 block text-[14px] text-muted">{admin.status[s]}</span>
             </Link>
@@ -40,8 +40,8 @@ export default async function AdminHome() {
         ))}
       </ul>
       <div className="mt-6 grid gap-3">
-        <Link href="/admin/sarees" className="btn btn-pill w-full">{admin.home.allSarees}</Link>
-        <Link href="/admin/shop" className="btn btn-pill w-full">{admin.home.shop}</Link>
+        <Link prefetch={false} href="/admin/sarees" className="btn btn-pill w-full">{admin.home.allSarees}</Link>
+        <Link prefetch={false} href="/admin/shop" className="btn btn-pill w-full">{admin.home.shop}</Link>
       </div>
     </div>
   );

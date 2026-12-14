@@ -1,17 +1,11 @@
-import Link from "next/link";
+import { NotFoundBody } from "@/components/NotFoundBody";
 import { SiteChrome } from "@/components/SiteChrome";
-import { en } from "@/content/en";
 
+/** Addresses that match no page at all: outside the public layout, so it brings the header itself. */
 export default function NotFound() {
   return (
     <SiteChrome>
-    <div className="page-x py-20 text-center">
-      <h1 className="text-[34px] md:text-[48px]">{en.notFound.title}</h1>
-      <p className="mx-auto mt-4 max-w-md">{en.notFound.text}</p>
-      <Link href="/collection" className="btn btn-primary mt-8">
-        {en.notFound.link}
-      </Link>
-    </div>
+      <NotFoundBody />
     </SiteChrome>
   );
 }

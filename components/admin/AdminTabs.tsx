@@ -22,7 +22,7 @@ export function AdminTabs() {
       <ul className="mx-auto grid max-w-2xl grid-cols-4">
         {TABS.map((t) => (
           <li key={t.href}>
-            <Link
+            <Link prefetch={false}
               href={t.href}
               aria-current={active(t.href) ? "page" : undefined}
               className={`flex min-h-16 flex-col items-center justify-center gap-1 text-[12px] ${active(t.href) ? "text-peacock" : "text-muted"}`}

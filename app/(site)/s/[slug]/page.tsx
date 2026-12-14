@@ -21,6 +21,9 @@ import { toCard } from "@/lib/types";
 const t = en.saree;
 const CARE_ICONS = [HangerIcon, FoldIcon, RefoldIcon, NoPerfumeIcon];
 
+// A saree added from /admin has no page built ahead; this lets its page render on first visit.
+export const instant = false;
+
 export async function generateStaticParams() {
   const sarees = await getSarees();
   return sarees.map((s) => ({ slug: s.slug }));

@@ -178,12 +178,14 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
                 <span className="grid size-7 place-items-center rounded-full bg-heading/70 text-[16px] leading-none text-on-dark" aria-hidden="true">×</span>
               </button>
               {photos.length > 1 && (
-                <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-heading/60 to-transparent">
-                  <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, i - 1)} className="grid size-11 place-items-center text-on-dark disabled:opacity-0">‹</button>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-heading/70 to-transparent pt-4">
                   {i > 0 && (
-                    <button type="button" onClick={() => move(i, 0)} className="min-h-11 px-1 text-[11px] text-on-dark underline">{t.makeCover}</button>
+                    <button type="button" onClick={() => move(i, 0)} className="block min-h-11 w-full text-[12px] text-on-dark underline">{t.makeCover}</button>
                   )}
-                  <button type="button" aria-label={t.moveRight} disabled={i === photos.length - 1} onClick={() => move(i, i + 1)} className="grid size-11 place-items-center text-on-dark disabled:opacity-0">›</button>
+                  <div className="flex justify-between">
+                    <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, i - 1)} className="grid size-11 shrink-0 place-items-center text-[20px] text-on-dark disabled:opacity-0">‹</button>
+                    <button type="button" aria-label={t.moveRight} disabled={i === photos.length - 1} onClick={() => move(i, i + 1)} className="grid size-11 shrink-0 place-items-center text-[20px] text-on-dark disabled:opacity-0">›</button>
+                  </div>
                 </div>
               )}
             </li>
