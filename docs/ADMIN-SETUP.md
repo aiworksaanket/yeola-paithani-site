@@ -38,9 +38,11 @@ Supabase > **Authentication**:
 
 - **Sign In / Providers > Email**: on. Under **User Signups**, turn **Allow new users to sign up**
   off: only the emails in `ADMIN_EMAILS` can get in.
-- **URL Configuration**: Site URL `http://localhost:3108`. Redirect URLs, add:
-  `http://localhost:3108/**`, `http://192.168.1.2:3108/**` (for testing on the phone), and later the
-  live address, e.g. `https://yeola-paithani-site.vercel.app/**`.
+- **URL Configuration**: Site URL `https://yeola-paithani-site.vercel.app` (the live address: sign-in
+  emails link here). Redirect URLs, add: `https://yeola-paithani-site.vercel.app/**`,
+  `http://localhost:3108/**` and `http://192.168.1.2:3108/**` (for testing on the Mac and phone).
+  While the Site URL is still Supabase's default (`http://localhost:3000`), sign-in emails link to
+  localhost and don't work.
 - **Emails > Magic Link** template: replace the body with the text below, so the link works even if the
   phone opens it in another browser, and the 6-digit code is there as a second way in:
 
@@ -53,6 +55,21 @@ Supabase > **Authentication**:
   Supabase's free email sending allows only a few sign-in emails an hour. Enough for one shop;
   before many shops, connect a free email sender (for example Resend) under Emails > SMTP Settings.
 
+## 4b. Password (the main way in)
+
+The sign-in page asks for email and password. Set or reset an owner's password on the Mac:
+
+```bash
+npm run admin:password
+```
+
+It asks for the email (press Return for the first one in `ADMIN_EMAILS`) and the password twice.
+What you type isn't shown or saved on the Mac. Only emails on the shop's owner list can get one.
+Once signed in, **More > Change password** changes it from the phone.
+
+The emailed link (section 4) stays as a second way in, for when the password is forgotten away
+from the Mac.
+
 ## 5. Google sign-in (optional, 10 minutes)
 
 Needs a free Google Cloud OAuth client:
@@ -63,7 +80,11 @@ Needs a free Google Cloud OAuth client:
    the callback URL shown in Supabase > Authentication > Sign In / Providers > Google.
 3. Paste the Client ID and Client secret into that Google provider in Supabase and turn it on.
 
-Email sign-in works without this step.
+4. In Vercel > the project > Settings > Environment Variables, add `NEXT_PUBLIC_ADMIN_GOOGLE` = `on`
+   (and in `.env.local` for the Mac), then redeploy. The Google button stays hidden until then, so it
+   never shows an error.
+
+Email and password sign-in work without this step.
 
 ## 6. Move the shop into the database
 

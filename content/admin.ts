@@ -14,8 +14,18 @@ export const admin = {
 
   login: {
     title: "Sign in to your shop",
-    text: "We'll email you a link. Open it on this phone to sign in.",
+    text: "Sign in with your email and password.",
     email: "Your email",
+    password: "Password",
+    showPassword: "Show",
+    hidePassword: "Hide",
+    signIn: "Sign in",
+    signingIn: "Signing in…",
+    wrong: "That email and password don't match. Please check both and try again.",
+    forgot: "Forgot your password? Set a new one on the shop's Mac with the password script (see docs/ADMIN-SETUP.md), or use a sign-in link.",
+    useLink: "Email me a sign-in link instead",
+    usePassword: "Sign in with a password instead",
+    linkText: "We'll email you a link. Open it on this phone to sign in.",
     send: "Email me a sign-in link",
     sending: "Sending…",
     sent: (email: string) => `We sent a link to ${email}. Open it on this phone.`,
@@ -29,6 +39,19 @@ export const admin = {
     failed: "That didn't work. Please try again.",
     linkExpired: "That link has expired or was already used. Ask for a new one below.",
     tooMany: "Too many tries. Please wait a minute and try again.",
+  },
+
+  password: {
+    title: "Change password",
+    fresh: "New password",
+    again: "New password again",
+    help: "At least 8 characters. A short sentence is easy to remember and hard to guess.",
+    save: "Change password",
+    saving: "Saving…",
+    done: "Password changed. Use it next time you sign in.",
+    tooShort: "Please use at least 8 characters.",
+    noMatch: "The two passwords don't match.",
+    failed: "That didn't work. Please try a different password.",
   },
 
   home: {

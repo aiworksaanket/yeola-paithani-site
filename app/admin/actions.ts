@@ -34,6 +34,31 @@ function friendlyAuthError(message: string): string {
 
 // Sign in ------------------------------------------------------------------------------------------
 
+export async function signInWithPassword(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  const clean = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || !password) return { ok: false, error: "wrong" };
+  const supabase = await serverClient();
+  const { error } = await supabase.auth.signInWithPassword({ email: clean, password });
+  if (error) {
+    if (/rate|too many/i.test(error.message)) return { ok: false, error: "too-many" };
+    // Unknown email and wrong password get the same answer, so the form doesn't reveal who is an owner.
+    return { ok: false, error: "wrong" };
+  }
+  redirect("/admin");
+}
+
+export async function changePassword(password: string): Promise<{ ok: boolean; error?: string }> {
+  const { supabase } = await requireAdmin();
+  if (password.length < 8) return { ok: false, error: "too-short" };
+  if (password.length > 72) return { ok: false, error: "failed" };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error(`[admin] change password: ${error.message}`);
+    return { ok: false, error: /rate|too many/i.test(error.message) ? "too-many" : "failed" };
+  }
+  return { ok: true };
+}
+
 export async function sendSignInLink(email: string): Promise<{ ok: boolean; error?: string }> {
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return { ok: false, error: "failed" };

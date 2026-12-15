@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "photos": "node scripts/photos.mjs",
     "videos": "node scripts/videos.mjs",
-    "videos:placeholders": "node scripts/make-placeholder-videos.mjs"
+    "videos:placeholders": "node scripts/make-placeholder-videos.mjs",
+    "admin:password": "node --env-file=.env.local scripts/set-admin-password.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
