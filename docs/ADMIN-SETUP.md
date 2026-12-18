@@ -17,6 +17,9 @@ Numbers are from that check's list. The first four need Sanket, in the panel or 
       data leaks. It may need a paid plan: check before turning it on.
 - [ ] **#45 Photos left from unsaved forms.** A photo uploaded in a form that is never saved stays in
       storage. Harmless, only wasted space. Needs a small clean-up script (code, not a setting).
+- [ ] **#46 Removed photos stay in storage.** A photo taken out of a saree leaves the site, but its file
+      isn't deleted: the database rules never let the owner list files. The missing rule, "saree photos:
+      members can list", is in `supabase/schema.sql` and tested, but not applied to the live database.
 
 ## 1. Create the Supabase project (5 minutes)
 

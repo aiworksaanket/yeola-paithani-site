@@ -152,6 +152,11 @@ create policy "saree photos: members can upload" on storage.objects for insert t
 drop policy if exists "saree photos: members can replace" on storage.objects;
 create policy "saree photos: members can replace" on storage.objects for update to authenticated
   using (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
+-- Supabase can only remove a file the person is also allowed to see in the list; without this rule,
+-- removing a photo does nothing and gives no error. (The photos themselves are public by link.)
+drop policy if exists "saree photos: members can list" on storage.objects;
+create policy "saree photos: members can list" on storage.objects for select to authenticated
+  using (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
 drop policy if exists "saree photos: members can remove" on storage.objects;
 create policy "saree photos: members can remove" on storage.objects for delete to authenticated
   using (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
