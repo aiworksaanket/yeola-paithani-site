@@ -2,7 +2,7 @@
 import "server-only";
 import type { SareeInput } from "@/app/admin/actions";
 import type { Admin } from "@/lib/admin";
-import { nextCode, type SareeRow } from "@/lib/db";
+import { nextCode, tidyOccasions, type SareeRow } from "@/lib/db";
 
 const DEFAULT_OCCASIONS = ["Bridal", "Festive", "Wedding guest", "Gift"];
 
@@ -12,12 +12,12 @@ export async function formContext({ supabase, shop }: Admin) {
   const used = rows.flatMap((r) => r.occasions);
   return {
     nextCode: nextCode(rows.map((r) => r.code), shop.code_prefix ?? "YP"),
-    occasionChoices: [...new Set([...DEFAULT_OCCASIONS, ...used])],
+    occasionChoices: tidyOccasions([...DEFAULT_OCCASIONS, ...used]),
   };
 }
 
 export async function loadSaree({ supabase, shop }: Admin, code: string): Promise<SareeRow | null> {
-  const { data } = await supabase.from("sarees").select("*").eq("shop_id", shop.id).ilike("code", code).maybeSingle<SareeRow>();
+  const { data } = await supabase.from("sarees").select("*").eq("shop_id", shop.id).eq("code", code.toUpperCase()).maybeSingle<SareeRow>();
   return data ?? null;
 }
 
@@ -35,7 +35,7 @@ export function rowToInput(r: SareeRow): Omit<SareeInput, "code"> {
     fabric: r.fabric,
     length: r.length,
     blousePiece: r.blouse_piece,
-    occasions: r.occasions,
+    occasions: tidyOccasions(r.occasions),
     isNew: r.is_new,
     silkMark: r.silk_mark,
     description: r.description,

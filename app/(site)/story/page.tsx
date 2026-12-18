@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccordionList } from "@/components/Accordion";
+import { OpenLinkedAnswer } from "@/components/OpenLinkedAnswer";
 import { Photo } from "@/components/Photo";
 import { en } from "@/content/en";
 import images from "@/content/images.json";
@@ -34,6 +35,7 @@ export default async function StoryPage() {
 
   return (
     <div className="pt-8 md:pt-12">
+      <OpenLinkedAnswer />
       <header className="page-x text-center">
         <p className="eyebrow text-zari-text">{t.eyebrow}</p>
         <h1 className="mt-1 text-[34px] md:text-[56px]">{t.title}</h1>

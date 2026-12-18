@@ -24,6 +24,17 @@ const nextConfig: NextConfig = {
     // Portrait 4:5 photos up to full width on a large desktop.
     deviceSizes: [360, 414, 640, 768, 1080, 1280, 1600, 1920],
   },
+  // Other sites can't show these pages in a frame (so nobody can trick an owner into tapping the panel).
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {

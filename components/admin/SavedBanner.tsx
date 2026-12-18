@@ -20,8 +20,8 @@ export function SavedBanner({ path, hidden }: { path: string; hidden: boolean })
             onClick={async () => {
               const url = new URL(path, window.location.origin).toString();
               try {
-                if (navigator.share) await navigator.share({ url });
-                else await navigator.clipboard.writeText(url);
+                if (navigator.share) return void (await navigator.share({ url }));
+                await navigator.clipboard.writeText(url);
                 setCopied(true);
               } catch {
                 // The share sheet was closed; nothing to do.

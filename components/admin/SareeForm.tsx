@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { removeUnusedPhotos, saveSaree, type SareeInput } from "@/app/admin/actions";
 import { admin } from "@/content/admin";
+import { attempt } from "@/lib/attempt";
 import { browserClient } from "@/lib/supabase/browser";
+import { tidyOccasions } from "@/lib/db";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/supabase/config";
 import type { SareeStatus, SareeType } from "@/lib/types";
 
@@ -12,7 +14,10 @@ const t = admin.form;
 const MAX_PHOTOS = 5;
 const LONG_SIDE = 1600;
 
-type Photo = { key: string; preview: string; path?: string; state: "uploading" | "done" | "error"; file?: File };
+type Photo = { key: string; preview: string; path?: string; state: "uploading" | "done" | "error" | "unreadable"; file?: File };
+
+/** A photo this phone can't open (some HEIC files on Android): trying again won't help. */
+class UnreadablePhoto extends Error {}
 
 /**
  * Shrinks a phone photo to 1600 px on its long side as a JPEG, so a 4 MB camera photo becomes
@@ -31,7 +36,7 @@ async function shrink(file: File): Promise<Blob> {
   } catch {
     // This browser can't read the photo itself (rare); send it as it is if it's small enough.
     if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 5_000_000) return file;
-    throw new Error("unreadable");
+    throw new UnreadablePhoto();
   }
 }
 
@@ -68,6 +73,10 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
   const [v, setV] = useState(initial);
   const [photos, setPhotos] = useState<Photo[]>(() => initial.photos.map((p) => ({ key: p, path: p, preview: photoUrl(p), state: "done" })));
   const removed = useRef<string[]>([]);
+  /** Photos taken out of the form, so an upload that finishes afterwards is cleaned up too. */
+  const gone = useRef(new Set<string>());
+  // Pages left behind stay in the document, so each form needs its own ids for its labels.
+  const id = useId();
   const [newOccasion, setNewOccasion] = useState("");
   const [error, setError] = useState("");
   const [photoNote, setPhotoNote] = useState("");
@@ -75,6 +84,23 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const folder = (code || nextCode).toLowerCase();
+
+  // The Add form is kept when you leave it, so a half-typed saree isn't lost. Once it is saved, it is
+  // cleared as it goes off screen: the next Add starts empty.
+  const savedNew = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      if (!savedNew.current) return;
+      savedNew.current = false;
+      removed.current = [];
+      setV(initial);
+      setPhotos([]);
+      setNewOccasion("");
+      setPhotoNote("");
+      setError("");
+    },
+    [initial],
+  );
 
   const set = <K extends keyof typeof v>(key: K, value: (typeof v)[K]) => setV((x) => ({ ...x, [key]: value }));
 
@@ -84,14 +110,16 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
       const blob = await shrink(photo.file!);
       const path = `${shopId}/${folder}/${crypto.randomUUID()}.jpg`;
       const { error: upError } = await browserClient().storage.from(PHOTO_BUCKET).upload(path, blob, {
-        contentType: "image/jpeg",
+        contentType: blob.type || "image/jpeg",
         cacheControl: "31536000",
         upsert: false,
       });
       if (upError) throw upError;
+      if (gone.current.has(photo.key)) removed.current.push(path);
       setPhotos((all) => all.map((p) => (p.key === photo.key ? { ...p, path, state: "done" } : p)));
-    } catch {
-      setPhotos((all) => all.map((p) => (p.key === photo.key ? { ...p, state: "error" } : p)));
+    } catch (e) {
+      const state = e instanceof UnreadablePhoto ? "unreadable" : "error";
+      setPhotos((all) => all.map((p) => (p.key === photo.key ? { ...p, state } : p)));
     }
   };
 
@@ -117,12 +145,12 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
       return next;
     });
 
-  const remove = (i: number) =>
-    setPhotos((all) => {
-      const p = all[i];
-      if (p.path) removed.current.push(p.path);
-      return all.filter((_, j) => j !== i);
-    });
+  const remove = (p: Photo) => {
+    gone.current.add(p.key);
+    if (p.path) removed.current.push(p.path);
+    setPhotos((all) => all.filter((x) => x.key !== p.key));
+    setPhotoNote("");
+  };
 
   const toggleOccasion = (o: string) =>
     set("occasions", v.occasions.includes(o) ? v.occasions.filter((x) => x !== o) : [...v.occasions, o]);
@@ -130,20 +158,27 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
   const submit = () => {
     setError("");
     if (photos.some((p) => p.state === "uploading")) return setError(t.errors.waitUploads);
+    // Never drop a photo quietly: the owner retries it or takes it out first.
+    if (photos.some((p) => p.state !== "done")) return setError(t.errors.failedPhotos);
     const paths = photos.filter((p) => p.state === "done" && p.path).map((p) => p.path!);
     if (!v.name.trim()) return setError(t.errors.name);
     if (!/^\d[\d,]*$/.test(String(v.price).trim())) return setError(t.errors.price);
     if (!paths.length) return setError(t.errors.photos);
     start(async () => {
-      const r = await saveSaree({ ...v, code, photos: paths });
+      const r = await attempt(() => saveSaree({ ...v, code, photos: paths }));
+      if (!r) return setError(t.errors.save);
       if (!r.ok) return setError(t.errors[r.error as keyof typeof t.errors] ?? t.errors.save);
-      if (removed.current.length) await removeUnusedPhotos(r.code!, removed.current);
+      if (removed.current.length) await attempt(() => removeUnusedPhotos(r.code!, removed.current));
+      removed.current = [];
+      savedNew.current = !code;
+      // "Saved, live now" is at the top; saving a second time keeps the same address, so go up to it.
+      window.scrollTo(0, 0);
       router.replace(`/admin/sarees/${r.code!.toLowerCase()}?saved=1`);
       router.refresh();
     });
   };
 
-  const occasions = [...new Set([...occasionChoices, ...v.occasions])];
+  const occasions = tidyOccasions([...occasionChoices, ...v.occasions]);
 
   return (
     <form
@@ -158,8 +193,8 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
       </p>
 
       {/* Photos come first: they are what the owner has in hand. */}
-      <section aria-labelledby="photos-title" className="mt-5">
-        <h2 id="photos-title" className="field-label">{t.photos}</h2>
+      <section aria-labelledby={`${id}-photos-title`} className="mt-5">
+        <h2 id={`${id}-photos-title`} className="field-label">{t.photos}</h2>
         <ul className="grid grid-cols-3 gap-2">
           {photos.map((p, i) => (
             <li key={p.key} className="relative aspect-[4/5] overflow-hidden rounded-[10px] bg-sand/50">
@@ -169,15 +204,19 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
               {p.state === "uploading" && (
                 <span role="status" className="absolute inset-0 grid place-items-center text-[12px] font-medium text-heading">{t.uploading}</span>
               )}
+              {p.state === "unreadable" && (
+                <span role="alert" className="absolute inset-0 grid place-items-center bg-wine/70 p-2 text-center text-[12px] text-on-dark">{t.unreadable}</span>
+              )}
               {p.state === "error" && (
                 <button type="button" onClick={() => upload(p)} className="absolute inset-0 grid place-items-center bg-wine/70 p-2 text-center text-[12px] text-on-dark">
                   {t.uploadFailed}
                 </button>
               )}
-              <button type="button" aria-label={t.remove} onClick={() => remove(i)} className="absolute right-0 top-0 grid size-11 place-items-center">
+              <button type="button" aria-label={t.remove} onClick={() => remove(p)} className="absolute right-0 top-0 grid size-11 place-items-center">
                 <span className="grid size-7 place-items-center rounded-full bg-heading/70 text-[16px] leading-none text-on-dark" aria-hidden="true">×</span>
               </button>
-              {photos.length > 1 && (
+              {/* Only once the photo is in: before that, its message and Retry need the room. */}
+              {photos.length > 1 && p.state === "done" && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-heading/70 to-transparent pt-4">
                   {i > 0 && (
                     <button type="button" onClick={() => move(i, 0)} className="block min-h-11 w-full text-[12px] text-on-dark underline">{t.makeCover}</button>
@@ -202,13 +241,13 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
         <p className="field-help">{photoNote || t.photosHelp}</p>
       </section>
 
-      <Field label={t.name} htmlFor="name">
-        <input id="name" className="field" value={v.name} placeholder={t.namePlaceholder} onChange={(e) => set("name", e.target.value)} autoCapitalize="words" />
+      <Field label={t.name} htmlFor={`${id}-name`}>
+        <input id={`${id}-name`} className="field" value={v.name} placeholder={t.namePlaceholder} onChange={(e) => set("name", e.target.value)} autoCapitalize="words" />
       </Field>
 
       <div className="mt-5">
-        <span className="field-label" id="type-label">{t.type}</span>
-        <div className="seg" role="group" aria-labelledby="type-label">
+        <span className="field-label" id={`${id}-type-label`}>{t.type}</span>
+        <div className="seg" role="group" aria-labelledby={`${id}-type-label`}>
           {(["Pure", "Semi"] as SareeType[]).map((ty) => (
             <button key={ty} type="button" aria-pressed={v.type === ty} onClick={() => set("type", ty)}>
               {ty === "Pure" ? t.pure : t.semi}
@@ -218,13 +257,13 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
         <p className="field-help">{t.typeHelp}</p>
       </div>
 
-      <Field label={t.price} htmlFor="price">
-        <input id="price" className="field" inputMode="numeric" value={v.price} onChange={(e) => set("price", e.target.value.replace(/[^\d]/g, ""))} />
+      <Field label={t.price} htmlFor={`${id}-price`}>
+        <input id={`${id}-price`} className="field" inputMode="numeric" value={v.price} onChange={(e) => set("price", e.target.value.replace(/[^\d]/g, ""))} />
       </Field>
 
       <div className="mt-5">
-        <span className="field-label" id="status-label">{t.status}</span>
-        <div className="seg" role="group" aria-labelledby="status-label">
+        <span className="field-label" id={`${id}-status-label`}>{t.status}</span>
+        <div className="seg" role="group" aria-labelledby={`${id}-status-label`}>
           {(["Available", "Reserved", "Sold"] as SareeStatus[]).map((st) => (
             <button key={st} type="button" aria-pressed={v.status === st} onClick={() => set("status", st)}>
               {admin.status[st]}
@@ -246,15 +285,15 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
             ["blousePiece", t.blousePiece],
           ] as const
         ).map(([key, label]) => (
-          <Field key={key} label={label} htmlFor={key}>
-            <input id={key} className="field" value={v[key]} onChange={(e) => set(key, e.target.value)} />
+          <Field key={key} label={label} htmlFor={`${id}-${key}`}>
+            <input id={`${id}-${key}`} className="field" value={v[key]} onChange={(e) => set(key, e.target.value)} />
           </Field>
         ))}
       </div>
 
       <div className="mt-5">
-        <span className="field-label" id="occ-label">{t.occasions}</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="occ-label">
+        <span className="field-label" id={`${id}-occ-label`}>{t.occasions}</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`${id}-occ-label`}>
           {occasions.map((o) => (
             <button
               key={o}
@@ -268,14 +307,14 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
           ))}
         </div>
         <div className="mt-2 flex gap-2">
-          <label htmlFor="new-occasion" className="sr-only">{t.addOccasion}</label>
-          <input id="new-occasion" className="field" value={newOccasion} placeholder={t.addOccasion} onChange={(e) => setNewOccasion(e.target.value)} />
+          <label htmlFor={`${id}-occasion`} className="sr-only">{t.addOccasion}</label>
+          <input id={`${id}-occasion`} className="field" value={newOccasion} placeholder={t.addOccasion} onChange={(e) => setNewOccasion(e.target.value)} />
           <button
             type="button"
             className="btn btn-pill shrink-0 px-5"
+            aria-label={t.addOccasion}
             onClick={() => {
-              const o = newOccasion.trim();
-              if (o && !v.occasions.includes(o)) set("occasions", [...v.occasions, o]);
+              set("occasions", tidyOccasions([...v.occasions, newOccasion]));
               setNewOccasion("");
             }}
           >
@@ -289,8 +328,8 @@ export function SareeForm({ shopId, code, nextCode, initial, occasionChoices }: 
         <Switch label={t.silkMark} checked={v.silkMark} onChange={(x) => set("silkMark", x)} />
       </div>
 
-      <Field label={t.description} htmlFor="description" help={t.descriptionHelp}>
-        <textarea id="description" className="field" value={v.description} onChange={(e) => set("description", e.target.value)} />
+      <Field label={t.description} htmlFor={`${id}-description`} help={t.descriptionHelp}>
+        <textarea id={`${id}-description`} className="field" value={v.description} onChange={(e) => set("description", e.target.value)} />
       </Field>
 
       {/* Save stays within thumb reach above the tab bar. */}

@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 
 const KEY = "yp-shortlist";
 const CHANGE = "yp-shortlist-change";
-const MAX = 30;
+const MAX = 100;
 
 let cachedRaw: string | null | undefined;
 let cachedList: string[] = [];

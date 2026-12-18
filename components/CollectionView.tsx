@@ -177,10 +177,12 @@ export function CollectionView({
           <SareeGrid sarees={results} showPrices={showPrices} label={label} eagerFirst />
         ) : (
           <div className="py-16 text-center">
-            <p>{t.empty}</p>
-            <Link href={pathname} replace scroll={false} className="btn btn-pill mt-5">
-              {t.clear}
-            </Link>
+            <p className="mx-auto max-w-md">{sarees.length ? t.empty : t.noneYet}</p>
+            {sarees.length > 0 && (
+              <Link href={pathname} replace scroll={false} className="btn btn-pill mt-5">
+                {t.clear}
+              </Link>
+            )}
           </div>
         )}
       </div>

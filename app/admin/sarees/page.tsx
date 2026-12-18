@@ -1,3 +1,4 @@
+import { Fresh } from "@/components/admin/Fresh";
 import { SareeList, type ListSaree } from "@/components/admin/SareeList";
 import { admin } from "@/content/admin";
 import { requireAdmin } from "@/lib/admin";
@@ -25,7 +26,9 @@ export default async function AdminSarees({ searchParams }: PageProps<"/admin/sa
   return (
     <div>
       <h1 className="text-[28px]">{admin.list.title}</h1>
-      <SareeList sarees={sarees} initialShow={typeof show === "string" ? show : "All"} />
+      <Fresh>
+        <SareeList sarees={sarees} initialShow={typeof show === "string" ? show : "All"} />
+      </Fresh>
     </div>
   );
 }

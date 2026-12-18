@@ -41,7 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
     title: { default: shop.shopName, template: `%s · ${shop.shopName}` },
     description,
-    openGraph: { title: shop.shopName, description, type: "website", locale: "en_IN" },
+    // The picture WhatsApp and Instagram show beside a shared link. Saree pages use their own photo.
+    openGraph: { title: shop.shopName, description, type: "website", locale: "en_IN", images: [{ url: "/images/share.jpg", width: 1200, height: 630 }] },
     // The demo should not be indexed by search engines.
     robots: shop.hideFromSearch ? { index: false, follow: false } : undefined,
   };

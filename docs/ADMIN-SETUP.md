@@ -3,6 +3,21 @@
 The panel runs on a free Supabase project. These steps are done once, by Sanket, in his own
 Supabase account. Nothing here costs money. Nothing is deployed until Sanket says so.
 
+## TODO: still open (from the bug check of 18 December 2026)
+
+Numbers are from that check's list. The first four need Sanket, in the panel or the Supabase dashboard.
+
+- [ ] **#41 WhatsApp number.** The live site still has the sample number, so customers' messages don't
+      arrive. Panel > Shop details > WhatsApp number (10 digits are enough, the 91 is added).
+- [ ] **#42 Open sign-ups.** Anyone can create an account, though it can't open the shop. Turn off
+      **Allow new users to sign up** (step 4 below).
+- [ ] **#43 Sign-in email links go to localhost.** Set the Site URL, the Redirect URLs and the Magic
+      Link template (step 4 below), then send yourself a link to check.
+- [ ] **#44 Leaked-password check.** Off in Supabase > Authentication. It refuses passwords known from
+      data leaks. It may need a paid plan: check before turning it on.
+- [ ] **#45 Photos left from unsaved forms.** A photo uploaded in a form that is never saved stays in
+      storage. Harmless, only wasted space. Needs a small clean-up script (code, not a setting).
+
 ## 1. Create the Supabase project (5 minutes)
 
 1. Sign in at https://supabase.com/dashboard (create a free account if needed, ideally with the

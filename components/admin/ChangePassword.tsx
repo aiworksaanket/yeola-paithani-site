@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { changePassword } from "@/app/admin/actions";
 import { admin } from "@/content/admin";
+import { attempt } from "@/lib/attempt";
 
 const t = admin.password;
 
@@ -22,8 +23,9 @@ export function ChangePassword() {
         if (one !== two) return setMessage({ ok: false, text: t.noMatch });
         setMessage(null);
         start(async () => {
-          const r = await changePassword(one);
-          if (r.ok) {
+          const r = await attempt(() => changePassword(one));
+          if (!r) setMessage({ ok: false, text: admin.login.offline });
+          else if (r.ok) {
             setOne("");
             setTwo("");
             setMessage({ ok: true, text: t.done });

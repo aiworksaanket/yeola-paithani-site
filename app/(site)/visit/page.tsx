@@ -22,8 +22,14 @@ export default async function VisitPage() {
 
       <div className="section-y grid gap-10 md:grid-cols-2 md:items-start md:gap-16">
         <div className="reveal">
-          {/* The map goes here once the shop's Google Maps link is in shop.mapUrl. */}
-          <Placeholder label={t.mapPlaceholder} ratio="aspect-[4/3]" className="rounded-[var(--radius-tile)]" />
+          {/* With a Google Maps link in Shop details, the block opens it. */}
+          {shop.mapUrl ? (
+            <a href={shop.mapUrl} className="tile block" target="_blank" rel="noopener noreferrer">
+              <Placeholder label={t.map} ratio="aspect-[4/3]" className="rounded-[var(--radius-tile)]" />
+            </a>
+          ) : (
+            <Placeholder label={t.mapPlaceholder} ratio="aspect-[4/3]" className="rounded-[var(--radius-tile)]" />
+          )}
         </div>
 
         <div className="reveal">
@@ -35,19 +41,25 @@ export default async function VisitPage() {
             </a>
           )}
 
-          <h2 className="mt-8 font-sans text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted">{t.hoursTitle}</h2>
-          <table className="mt-2 w-full max-w-sm border-t border-line text-left">
-            <tbody>
-              {shop.hoursTable.map(([day, time]) => (
-                <tr key={day} className="border-b border-line">
-                  <th scope="row" className="py-3 pr-4 font-medium">
-                    {day}
-                  </th>
-                  <td className="py-3 lining-nums tabular-nums">{time}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {(shop.hoursTable.length > 0 || shop.hours) && (
+            <h2 className="mt-8 font-sans text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted">{t.hoursTitle}</h2>
+          )}
+          {shop.hoursTable.length > 0 ? (
+            <table className="mt-2 w-full max-w-sm border-t border-line text-left">
+              <tbody>
+                {shop.hoursTable.map(([day, time], i) => (
+                  <tr key={i} className="border-b border-line">
+                    <th scope="row" className="py-3 pr-4 font-medium">
+                      {day}
+                    </th>
+                    <td className="py-3 lining-nums tabular-nums">{time}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            shop.hours && <p className="mt-2">{shop.hours}</p>
+          )}
 
           <div className="mt-8 grid gap-3 sm:max-w-sm">
             <WhatsAppLink intent={{ type: "chat" }} className="btn btn-primary w-full">

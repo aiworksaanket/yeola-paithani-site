@@ -9,6 +9,7 @@ import { WhatsAppLink } from "@/components/WhatsAppLink";
 import { Wordmark } from "@/components/Wordmark";
 import { en } from "@/content/en";
 import { useShop } from "@/components/ShopProvider";
+import { filterHref } from "@/lib/filters";
 
 const rowClass = "flex min-h-14 w-full items-center justify-between gap-3 border-b border-line px-5 text-left font-serif text-[19px] font-medium text-heading";
 
@@ -36,7 +37,7 @@ export function MenuDrawer({ open, onClose, data }: { open: boolean; onClose: ()
   const subs = [
     { id: "colour" as const, label: en.nav.byColour, values: data.colours },
     { id: "motif" as const, label: en.nav.byMotif, values: data.motifs },
-  ];
+  ].filter((s) => s.values.length > 0);
 
   return (
     <Sheet open={open} onClose={close} side="left" label={en.nav.menuTitle} className="overflow-hidden bg-paper">
@@ -87,7 +88,7 @@ export function MenuDrawer({ open, onClose, data }: { open: boolean; onClose: ()
             <ul>
               {s.values.map((v) => (
                 <li key={v}>
-                  <Link href={`/collection?${s.id}=${encodeURIComponent(v)}`} onClick={close} className={rowClass}>
+                  <Link href={filterHref(s.id, v)} onClick={close} className={rowClass}>
                     {v}
                   </Link>
                 </li>

@@ -8,7 +8,7 @@ import { CloseIcon, SearchIcon } from "@/components/Icons";
 import { Photo } from "@/components/Photo";
 import { Sheet } from "@/components/Sheet";
 import { en } from "@/content/en";
-import { searchSarees } from "@/lib/filters";
+import { filterHref, searchSarees } from "@/lib/filters";
 import { displayPrice } from "@/lib/format";
 
 const t = en.searchPanel;
@@ -48,8 +48,8 @@ export function SearchPanel({ open, onClose, data }: { open: boolean; onClose: (
         { href: "/edit/festive", label: "The festive edit" },
         { href: "/collection?type=Pure", label: "Pure Paithani" },
         { href: "/collection?type=Semi", label: "Semi Paithani" },
-        ...data.colours.map((c) => ({ href: `/collection?colour=${encodeURIComponent(c)}`, label: c })),
-        ...data.motifs.map((m) => ({ href: `/collection?motif=${encodeURIComponent(m)}`, label: m })),
+        ...data.colours.map((c) => ({ href: filterHref("colour", c), label: c })),
+        ...data.motifs.map((m) => ({ href: filterHref("motif", m), label: m })),
       ].filter((c) => c.label.toLowerCase().includes(lower))
     : [];
 

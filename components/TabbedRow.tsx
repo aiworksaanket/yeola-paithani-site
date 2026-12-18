@@ -9,12 +9,12 @@ import type { CardSaree } from "@/lib/types";
 
 /** Two tabs, Pure and Semi, each with its own sideways row; "View all" follows the active tab. */
 export function TabbedRow({ pure, semi, showPrices }: { pure: CardSaree[]; semi: CardSaree[]; showPrices: boolean }) {
-  const [tab, setTab] = useState<"Pure" | "Semi">("Pure");
+  const [tab, setTab] = useState<"Pure" | "Semi">(pure.length ? "Pure" : "Semi");
   const id = useId();
   const tabs = [
     { key: "Pure" as const, label: en.nav.pure, list: pure },
     { key: "Semi" as const, label: en.nav.semi, list: semi },
-  ];
+  ].filter((t) => t.list.length > 0);
   return (
     <div>
       <div role="tablist" aria-label={en.home.tabsTitle} className="page-x flex justify-center gap-8">
@@ -30,7 +30,7 @@ export function TabbedRow({ pure, semi, showPrices }: { pure: CardSaree[]; semi:
             onClick={() => setTab(t.key)}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                const next = tabs[(i + 1) % 2];
+                const next = tabs[(i + 1) % tabs.length];
                 setTab(next.key);
                 document.getElementById(`${id}-tab-${next.key}`)?.focus();
               }

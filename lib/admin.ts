@@ -28,14 +28,17 @@ export async function adminState(): Promise<AdminState> {
   const email = data.user?.email?.toLowerCase();
   if (!email) return { kind: "signed-out" };
 
-  const { data: shop } = await supabase.from("shops").select("*").eq("slug", shopSlug).maybeSingle<ShopRow>();
+  const { data: shop, error } = await supabase.from("shops").select("*").eq("slug", shopSlug).maybeSingle<ShopRow>();
+  // The database didn't answer: show the error page, not "you aren't on the list".
+  if (error) throw new Error(`could not read the shop: ${error.message}`);
   if (!shop) return { kind: "not-member", email };
   // The rules only show a person their own membership rows.
-  const { data: member } = await supabase
+  const { data: member, error: memberError } = await supabase
     .from("members")
     .select("role")
     .eq("shop_id", shop.id)
     .maybeSingle<{ role: "owner" | "staff" }>();
+  if (memberError) throw new Error(`could not read the members: ${memberError.message}`);
   if (!member) return { kind: "not-member", email };
   return { kind: "ok", email, role: member.role, shop, supabase };
 }

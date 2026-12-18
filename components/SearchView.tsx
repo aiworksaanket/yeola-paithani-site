@@ -15,7 +15,18 @@ export function SearchView({ sarees, showPrices }: { sarees: CardSaree[]; showPr
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const [query, setQuery] = useState(params.get("q") ?? "");
+  const urlQuery = params.get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
+  // Typing here updates the address a moment later. An address that didn't come from typing (a new
+  // search from the header, or the back button) replaces what is in the field.
+  const [seen, setSeen] = useState(urlQuery);
+  const [typed, setTyped] = useState<string[]>([]);
+  if (urlQuery !== seen) {
+    setSeen(urlQuery);
+    const at = typed.lastIndexOf(urlQuery);
+    setTyped(at < 0 ? [] : typed.slice(at + 1));
+    if (at < 0) setQuery(urlQuery);
+  }
   const results = searchSarees(sarees, query);
   const trimmed = query.trim();
 
@@ -45,6 +56,8 @@ export function SearchView({ sarees, showPrices }: { sarees: CardSaree[]; showPr
             onChange={(e) => {
               setQuery(e.target.value);
               const q = e.target.value.trim();
+              if (q === query.trim()) return;
+              setTyped((list) => [...list, q]);
               router.replace(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname, { scroll: false });
             }}
             className="block min-h-12 w-full rounded-full border border-line bg-paper pl-11 pr-4 text-base placeholder:text-muted focus:border-peacock focus-visible:outline-2 focus-visible:outline-offset-0"

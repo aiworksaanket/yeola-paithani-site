@@ -3,7 +3,7 @@
  * pages and the admin panel. scripts/db-seed.mjs writes the same shape.
  */
 import { photoUrl } from "@/lib/supabase/config";
-import type { ShopDetails } from "@/lib/shopDetails";
+import { isPhoneNumber, phoneNumber, type ShopDetails } from "@/lib/shopDetails";
 import type { Saree, SareeStatus, SareeType } from "@/lib/types";
 
 export type ShopRow = {
@@ -51,15 +51,28 @@ export type SareeRow = {
   updated_at: string;
 };
 
+/** Trimmed, starting with a capital, and "bridal" beside "Bridal" kept once. */
+export function tidyOccasions(occasions: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const raw of occasions) {
+    const o = raw.trim();
+    const key = o.toLowerCase();
+    if (o && !seen.has(key)) seen.set(key, o[0].toUpperCase() + o.slice(1));
+  }
+  return [...seen.values()];
+}
+
 export function shopFromRow(row: ShopRow, fallback: ShopDetails): ShopDetails {
+  const whatsapp = phoneNumber(row.whatsapp_number ?? "");
   return {
     shopName: row.name || fallback.shopName,
-    // A real number has 10+ digits; the copied placeholder (91XXXXXXXXXX) falls back to the env number.
-    whatsappNumber: (row.whatsapp_number ?? "").replace(/\D/g, "").length >= 10 ? row.whatsapp_number.replace(/\D/g, "") : fallback.whatsappNumber,
-    phone: row.phone ?? "",
+    // The copied placeholder (91XXXXXXXXXX) falls back to the env number.
+    whatsappNumber: isPhoneNumber(whatsapp) ? whatsapp : fallback.whatsappNumber,
+    phone: phoneNumber(row.phone ?? ""),
     address: row.address ?? "",
     hours: row.hours ?? "",
-    hoursTable: Array.isArray(row.hours_table) && row.hours_table.length ? row.hours_table : fallback.hoursTable,
+    // Empty when the owner removed every row: the Visit page then leaves the table out.
+    hoursTable: Array.isArray(row.hours_table) ? row.hours_table : fallback.hoursTable,
     mapUrl: row.map_url ?? "",
     googleReviewsUrl: row.google_reviews_url ?? "",
     instagramUrl: row.instagram_url ?? "",
@@ -81,7 +94,7 @@ export function sareeFromRow(row: SareeRow): Saree {
     status: row.status,
     photos: (row.photos ?? []).map(photoUrl),
     ...(row.video ? { video: row.video } : {}),
-    occasions: row.occasions ?? [],
+    occasions: tidyOccasions(row.occasions ?? []),
     isNew: row.is_new,
     silkMark: row.silk_mark,
     description: row.description ?? "",

@@ -13,7 +13,7 @@ import { en } from "@/content/en";
 import images from "@/content/images.json";
 import { getShop } from "@/lib/shop";
 import { getSarees, getVideoSarees, imageIfPresent } from "@/lib/catalog";
-import { sortForDisplay } from "@/lib/filters";
+import { filterHref, hasOccasion, sortForDisplay } from "@/lib/filters";
 import { toCard, type Saree } from "@/lib/types";
 
 const t = en.home;
@@ -43,21 +43,21 @@ export default async function HomePage() {
   const cards = sortForDisplay(sarees).map(toCard);
   const available = cards.filter((s) => s.status !== "Sold");
   const fresh = [...available.filter((s) => s.isNew), ...available.filter((s) => !s.isNew)].slice(0, 8);
-  const bridal = available.filter((s) => s.occasions.includes("Bridal")).slice(0, 4);
+  const bridal = available.filter((s) => hasOccasion(s, "bridal")).slice(0, 4);
   const pure = cards.filter((s) => s.type === "Pure");
   const semi = cards.filter((s) => s.type === "Semi");
 
   const slides = [
     // A full-length saree photo, like slide 2, so the whole figure fits the tall phone frame.
     { ...t.slides[0], src: photoOf(sarees, (s) => s.status !== "Sold" && s.code !== "YP-022" && !fresh.slice(0, 3).some((f) => f.slug === s.slug)) ?? hero },
-    { ...t.slides[1], src: photoOf(sarees, (s) => s.code === "YP-022") ?? photoOf(sarees, (s) => s.occasions.includes("Bridal")) },
+    { ...t.slides[1], src: photoOf(sarees, (s) => s.code === "YP-022") ?? photoOf(sarees, (s) => hasOccasion(s, "bridal")) },
     { ...t.slides[2], src: weave },
   ];
   const weaves = [
-    { href: "/collection?type=Pure", label: t.weaves.pure, src: photoOf(sarees, (s) => s.type === "Pure" && s.status !== "Sold" && !s.occasions.includes("Bridal")) },
+    { href: "/collection?type=Pure", label: t.weaves.pure, src: photoOf(sarees, (s) => s.type === "Pure" && s.status !== "Sold" && !hasOccasion(s, "bridal")) },
     { href: "/collection?type=Semi", label: t.weaves.semi, src: photoOf(sarees, (s) => s.type === "Semi" && s.status !== "Sold") },
-    { href: "/edit/bridal", label: t.weaves.bridal, src: photoOf(sarees, (s) => s.code === "YP-052") ?? photoOf(sarees, (s) => s.occasions.includes("Bridal")) },
-    { href: "/edit/festive", label: t.weaves.festive, src: photoOf(sarees, (s) => s.code === "YP-018") ?? photoOf(sarees, (s) => s.occasions.includes("Festive")) },
+    { href: "/edit/bridal", label: t.weaves.bridal, src: photoOf(sarees, (s) => s.code === "YP-052") ?? photoOf(sarees, (s) => hasOccasion(s, "bridal")) },
+    { href: "/edit/festive", label: t.weaves.festive, src: photoOf(sarees, (s) => s.code === "YP-018") ?? photoOf(sarees, (s) => hasOccasion(s, "festive")) },
   ];
   const motifs = MOTIF_TILES.map((m) => ({ ...m, src: photoOf(sarees, (s) => s.motif === m.match, 1) })).filter((m) =>
     sarees.some((s) => s.motif === m.match),
@@ -105,18 +105,20 @@ export default async function HomePage() {
       </section>
 
       {/* 2. New arrivals. Close under the hero on phones, so the first cards show on landing. */}
-      <section aria-labelledby="new-title" className="mt-7 md:mt-14">
-        <SectionHeading id="new-title" eyebrow={t.newEyebrow} title={t.newTitle} />
-        <div className="relative mt-5 md:mt-8">
-          <SareeRow id="new-row" sarees={fresh} showPrices={shop.showPrices} label={t.newTitle} />
-          <RowArrows target="new-row" />
-        </div>
-        <div className="mt-6 flex justify-center md:mt-8">
-          <Link href="/collection" className="btn btn-primary btn-compact">
-            {t.viewAll}
-          </Link>
-        </div>
-      </section>
+      {fresh.length > 0 && (
+        <section aria-labelledby="new-title" className="mt-7 md:mt-14">
+          <SectionHeading id="new-title" eyebrow={t.newEyebrow} title={t.newTitle} />
+          <div className="relative mt-5 md:mt-8">
+            <SareeRow id="new-row" sarees={fresh} showPrices={shop.showPrices} label={t.newTitle} />
+            <RowArrows target="new-row" />
+          </div>
+          <div className="mt-6 flex justify-center md:mt-8">
+            <Link href="/collection" className="btn btn-primary btn-compact">
+              {t.viewAll}
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* 3. Marquee: sentence-case phrases between small woven marks. CSS only, pauses on hover and
           touch, static under reduced motion. */}
@@ -200,7 +202,7 @@ export default async function HomePage() {
             {motifs.map((m, i) => (
               <li key={m.name} className={["md:col-span-4", "md:col-span-2", "md:col-span-3", "md:col-span-3"][i % 4]}>
                 <Link
-                  href={`/collection?motif=${encodeURIComponent(m.match)}`}
+                  href={filterHref("motif", m.match)}
                   className="tile relative block aspect-[3/2] overflow-hidden md:aspect-auto md:h-[clamp(220px,24vw,340px)]"
                 >
                   <Photo src={m.src} alt="" ratio="" rounded="none" sizes={i % 4 === 0 ? "(min-width: 48rem) 66vw, 100vw" : "(min-width: 48rem) 50vw, 100vw"} />
@@ -253,9 +255,11 @@ export default async function HomePage() {
       </section>
 
       {/* 9. Tabbed row: Pure and Semi. */}
-      <section aria-label={t.tabsTitle} className="section-y">
-        <TabbedRow pure={pure} semi={semi} showPrices={shop.showPrices} />
-      </section>
+      {cards.length > 0 && (
+        <section aria-label={t.tabsTitle} className="section-y">
+          <TabbedRow pure={pure} semi={semi} showPrices={shop.showPrices} />
+        </section>
+      )}
 
       {/* 10. Look of the week, with a full-width button to the saree under the photo on phones. */}
       {lookSaree && (

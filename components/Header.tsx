@@ -27,9 +27,10 @@ export const NAV_LINKS = [
   { href: "/visit", label: en.nav.visit },
 ];
 
-function ShortlistLink() {
+function ShortlistLink({ cards }: { cards: CardSaree[] }) {
   const list = useShortlist();
-  const n = list?.length ?? 0;
+  // Sarees the shop has since removed don't count, so the number matches the shortlist page.
+  const n = list?.filter((slug) => cards.some((c) => c.slug === slug)).length ?? 0;
   return (
     <Link href="/shortlist" aria-label={en.nav.shortlistCount(n)} className="relative grid size-11 place-items-center text-ink">
       <HeartIcon size={22} />
@@ -108,7 +109,7 @@ export function Header({ data }: { data: NavData }) {
           <button type="button" aria-label={en.nav.openSearch} aria-haspopup="dialog" aria-expanded={search === "open"} onClick={() => setSearch("open")} className={iconBtn}>
             <SearchIcon size={22} />
           </button>
-          <ShortlistLink />
+          <ShortlistLink cards={data.cards} />
         </div>
       </div>
       {menu !== "never" && <MenuDrawer open={menu === "open"} onClose={() => setMenu("closed")} data={data} />}

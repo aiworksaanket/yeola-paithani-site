@@ -68,7 +68,7 @@ create index if not exists sarees_shop_idx on public.sarees (shop_id, hidden, so
 
 -- Keep updated_at current.
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   new.updated_at := now();
   return new;
@@ -78,17 +78,30 @@ create trigger shops_touch before update on public.shops for each row execute fu
 drop trigger if exists sarees_touch on public.sarees;
 create trigger sarees_touch before update on public.sarees for each row execute function public.touch_updated_at();
 
--- Is the signed-in person a member of this shop? ----------------------------------------------------
-create or replace function public.is_member(target uuid) returns boolean
-language sql stable security definer set search_path = public as $$
+-- Is the signed-in person a member (or the owner) of this shop? ------------------------------------
+-- These live in a private schema, so they work inside the rules below but can't be called from outside.
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_member(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.members m
     where m.shop_id = target
       and lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   );
 $$;
-revoke all on function public.is_member(uuid) from public;
-grant execute on function public.is_member(uuid) to anon, authenticated;
+create or replace function private.is_owner(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.members m
+    where m.shop_id = target
+      and m.role = 'owner'
+      and lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+revoke all on function private.is_member(uuid), private.is_owner(uuid) from public;
+grant execute on function private.is_member(uuid), private.is_owner(uuid) to authenticated;
 
 -- Security rules -----------------------------------------------------------------------------------
 alter table public.shops enable row level security;
@@ -102,23 +115,27 @@ grant select on public.members to authenticated;
 
 drop policy if exists "shops: anyone can read" on public.shops;
 create policy "shops: anyone can read" on public.shops for select to anon, authenticated using (true);
-drop policy if exists "shops: members can update" on public.shops;
-create policy "shops: members can update" on public.shops for update to authenticated
-  using (public.is_member(id)) with check (public.is_member(id));
+drop policy if exists "shops: members can update" on public.shops; -- the rule before staff and owners differed
+drop policy if exists "shops: owners can update" on public.shops;
+create policy "shops: owners can update" on public.shops for update to authenticated
+  using (private.is_owner(id)) with check (private.is_owner(id));
 
 drop policy if exists "members: see your own" on public.members;
 create policy "members: see your own" on public.members for select to authenticated
-  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+  using (lower(email) = lower(coalesce((select auth.jwt()) ->> 'email', '')));
 
 drop policy if exists "sarees: anyone can read shown sarees" on public.sarees;
-create policy "sarees: anyone can read shown sarees" on public.sarees for select to anon, authenticated
-  using (not hidden or public.is_member(shop_id));
+create policy "sarees: anyone can read shown sarees" on public.sarees for select to anon
+  using (not hidden);
+drop policy if exists "sarees: members also read hidden ones" on public.sarees;
+create policy "sarees: members also read hidden ones" on public.sarees for select to authenticated
+  using (not hidden or private.is_member(shop_id));
 drop policy if exists "sarees: members can add" on public.sarees;
 create policy "sarees: members can add" on public.sarees for insert to authenticated
-  with check (public.is_member(shop_id));
+  with check (private.is_member(shop_id));
 drop policy if exists "sarees: members can change" on public.sarees;
 create policy "sarees: members can change" on public.sarees for update to authenticated
-  using (public.is_member(shop_id)) with check (public.is_member(shop_id));
+  using (private.is_member(shop_id)) with check (private.is_member(shop_id));
 -- No delete rule: sarees are hidden, never deleted, from the panel.
 
 -- Photo storage ------------------------------------------------------------------------------------
@@ -131,10 +148,13 @@ on conflict (id) do update set public = true, file_size_limit = 5242880,
 
 drop policy if exists "saree photos: members can upload" on storage.objects;
 create policy "saree photos: members can upload" on storage.objects for insert to authenticated
-  with check (bucket_id = 'saree-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+  with check (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
 drop policy if exists "saree photos: members can replace" on storage.objects;
 create policy "saree photos: members can replace" on storage.objects for update to authenticated
-  using (bucket_id = 'saree-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
 drop policy if exists "saree photos: members can remove" on storage.objects;
 create policy "saree photos: members can remove" on storage.objects for delete to authenticated
-  using (bucket_id = 'saree-photos' and public.is_member(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'saree-photos' and private.is_member(((storage.foldername(name))[1])::uuid));
+
+-- The first version of this file kept this function where anyone could call it.
+drop function if exists public.is_member(uuid);

@@ -192,7 +192,7 @@ export const en = {
     removeFilter: (label: string) => `Remove filter: ${label}`,
     activeLabel: "Active filters",
     hideSold: "Hide sold sarees",
-    intro: "Every saree is photographed as it is. Tap the heart to shortlist one.",
+    intro: "Every saree is photographed as it is. Tap the + to shortlist one.",
     filtersLabel: "Filters",
     filters: {
       type: "Pure or Semi",
@@ -206,10 +206,13 @@ export const en = {
     clear: "Clear filters",
     count: (n: number) => (n === 1 ? "1 saree" : `${n} sarees`),
     empty: "No sarees match these filters.",
+    /** When there is nothing to show even without filters. */
+    noneYet: "New sarees are on their way. Ask us on WhatsApp and we will show you what is on the looms.",
     viewLabel: "Photos per row",
     viewOne: "One per row",
     viewTwo: "Two per row",
     priceBands: {
+      "0-5": "Under ₹5k",
       "5-10": "₹5k to 10k",
       "10-20": "₹10k to 20k",
       "20-30": "₹20k to 30k",
@@ -284,7 +287,7 @@ export const en = {
     removeShort: "Remove",
     removed: (name: string) => `Removed ${name}.`,
     undo: "Undo",
-    emptyLine: "Your shortlist is empty. Tap the heart on any saree to keep it here.",
+    emptyLine: "Your shortlist is empty. Tap the + on any saree to keep it here.",
     emptyLink: "Browse the collection",
     soldNote: "Sold",
     fieldsTitle: "A few details, if you like",
@@ -299,7 +302,7 @@ export const en = {
 
   search: {
     title: "Search",
-    label: "Search by code, name, colour or motif",
+    label: "Search by code, name, colour, motif or occasion",
     placeholder: "e.g. YP-014, peacock, green…",
     results: (n: number, q: string) => (n === 1 ? `1 saree for “${q}”` : `${n} sarees for “${q}”`),
     none: (q: string) => `Nothing found for “${q}”. Try a colour or a motif, such as peacock.`,
@@ -404,6 +407,12 @@ export const en = {
     title: "This page isn't here",
     text: "The link may be old. The collection has every saree we have now.",
     link: "See the collection",
+  },
+
+  error: {
+    title: "This page couldn't load",
+    text: "Please check your internet connection and try again.",
+    retry: "Try again",
   },
 
   videos: {

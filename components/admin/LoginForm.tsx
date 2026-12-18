@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { googleSignInUrl, sendSignInLink, signInWithCode, signInWithPassword } from "@/app/admin/actions";
 import { admin } from "@/content/admin";
+import { attempt } from "@/lib/attempt";
 
 const t = admin.login;
 const errorText = (e?: string) =>
@@ -12,7 +13,8 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_ADMIN_GOOGLE === "on";
 
 /** Email and password first. An emailed link (or its 6-digit code) is the other way in. */
 export function LoginForm({ initialError }: { initialError?: string }) {
-  const [mode, setMode] = useState<"password" | "link">("password");
+  // An expired link says "ask for a new one below", so open on the form that sends one.
+  const [mode, setMode] = useState<"password" | "link">(initialError ? "link" : "password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -38,8 +40,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
             e.preventDefault();
             setError(undefined);
             start(async () => {
-              const r = await signInWithCode(sentTo, code);
-              if (r && !r.ok) setError(errorText(r.error));
+              const r = await attempt(() => signInWithCode(sentTo, code));
+              if (!r) setError(t.offline);
+              else if (!r.ok) setError(errorText(r.error));
             });
           }}
         >
@@ -88,8 +91,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               e.preventDefault();
               setError(undefined);
               start(async () => {
-                const r = await signInWithPassword(email, password);
-                if (r && !r.ok) setError(errorText(r.error));
+                const r = await attempt(() => signInWithPassword(email, password));
+                if (!r) setError(t.offline);
+                else if (!r.ok) setError(errorText(r.error));
               });
             }}
           >
@@ -136,8 +140,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               e.preventDefault();
               setError(undefined);
               start(async () => {
-                const r = await sendSignInLink(email);
-                if (r.ok) setSentTo(email.trim().toLowerCase());
+                const r = await attempt(() => sendSignInLink(email));
+                if (!r) setError(t.offline);
+                else if (r.ok) setSentTo(email.trim().toLowerCase());
                 else setError(errorText(r.error));
               });
             }}
@@ -162,8 +167,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
             disabled={pending}
             onClick={() =>
               start(async () => {
-                const r = await googleSignInUrl();
-                if (r.url) window.location.assign(r.url);
+                const r = await attempt(() => googleSignInUrl());
+                if (r?.url) window.location.assign(r.url);
                 else setError(t.failed);
               })
             }

@@ -26,10 +26,3 @@ export const site = {
   /** While true, a thin strip at the top of every page says the catalog is a demo. */
   isDemo: true,
 };
-
-/** The WhatsApp number in use: env var first, then the placeholder above. Digits only. */
-export function whatsappNumber(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
-  const digits = fromEnv.replace(/\D/g, "").replace(/^0+/, ""); // a real number: digits only
-  return digits || site.whatsappNumber;
-}

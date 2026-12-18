@@ -2,7 +2,9 @@
  * The catalog. In order of preference:
  *   1. Supabase, when NEXT_PUBLIC_SUPABASE_URL and its key are set. Saves in /admin refresh it at once.
  *   2. The owner's Google Sheet (published as CSV) when SHEET_CSV_URL is set, re-read every 5 minutes.
- *   3. The local file data/sarees.sample.json, which is also the fallback if the others fail.
+ *   3. The local file data/sarees.sample.json.
+ * If the database or the sheet can't be read, the pages keep the last sarees they had. The samples
+ * never stand in for a real shop's sarees.
  */
 import "server-only";
 import fs from "node:fs";
@@ -11,17 +13,18 @@ import { cacheLife, cacheTag } from "next/cache";
 import videoOrder from "@/content/videos.json";
 import sample from "@/data/sarees.sample.json";
 import { csvToRecords } from "@/lib/csv";
-import { sortForDisplay } from "@/lib/filters";
+import { occasionSlug, sortForDisplay } from "@/lib/filters";
 import { toCard, type Saree } from "@/lib/types";
 import { sareeFromRow, type SareeRow } from "@/lib/db";
 import { shopSlug, supabaseConfigured } from "@/lib/supabase/config";
 import { publicClient } from "@/lib/supabase/public";
 import { rowsToSarees } from "@/lib/validate";
+import { pickVideoSarees, type VideoSaree } from "@/lib/videos";
+import { en } from "@/content/en";
 
 export const CATALOG_TAG = "catalog";
-import { pickVideoSarees, type VideoSaree } from "@/lib/videos";
 
-/** The last catalog read successfully from the sheet, kept in memory for this server instance. */
+/** The last catalog read successfully, kept in memory for this server instance. */
 let lastGood: Saree[] | null = null;
 
 async function readSheet(url: string): Promise<Saree[]> {
@@ -60,9 +63,8 @@ async function readDatabase(): Promise<Saree[]> {
     .order("sort_order", { ascending: true })
     .order("code", { ascending: true });
   if (error) throw new Error(error.message);
-  const sarees = (data as SareeRow[]).map(sareeFromRow);
-  if (!sarees.length) throw new Error("the shop has no sarees yet");
-  return sarees;
+  // No rows is a real answer (a new shop, or every saree hidden), so it shows as an empty shop.
+  return (data as SareeRow[]).map(sareeFromRow);
 }
 
 export async function getSarees(): Promise<Saree[]> {
@@ -70,16 +72,21 @@ export async function getSarees(): Promise<Saree[]> {
   cacheTag(CATALOG_TAG);
 
   if (supabaseConfigured()) {
-    // Saves in /admin refresh the catalog at once (updateTag); the hour is only a safety net.
-    cacheLife({ stale: 300, revalidate: 3600, expire: 60 * 60 * 24 * 30 });
+    let sarees: Saree[];
     try {
-      const sarees = await readDatabase();
-      lastGood = sarees;
-      return keepExistingPhotos(sarees);
+      sarees = await readDatabase();
     } catch (error) {
       console.error(`[catalog] could not read Supabase: ${(error as Error).message}`);
-      return keepExistingPhotos(lastGood ?? (sample as Saree[]));
+      // Throwing keeps the previously built pages in place until the database answers again.
+      if (!lastGood) throw error;
+      // Try again within a minute, so a short outage never leaves old sarees up for an hour.
+      cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+      return keepExistingPhotos(lastGood);
     }
+    // Saves in /admin refresh the catalog at once (updateTag); the hour is only a safety net.
+    cacheLife({ stale: 300, revalidate: 3600, expire: 60 * 60 * 24 * 30 });
+    lastGood = sarees;
+    return keepExistingPhotos(sarees);
   }
 
   cacheLife({ stale: 300, revalidate: 300, expire: 60 * 60 * 24 * 30 });
@@ -103,11 +110,19 @@ export async function getSaree(slug: string): Promise<Saree | undefined> {
   return sarees.find((s) => s.slug === slug.toLowerCase());
 }
 
-/** Occasion tags in use, as URL slugs: "Bridal" gives "bridal". */
+/**
+ * Occasion tags in use, as URL slugs: "Bridal" gives "bridal". Bridal and Festive are always there,
+ * because the menu, the footer and the home page link to them.
+ */
 export async function getOccasions(): Promise<{ slug: string; label: string }[]> {
   const sarees = await getSarees();
-  const map = new Map<string, string>();
-  for (const s of sarees) for (const o of s.occasions) map.set(o.toLowerCase().replace(/\s+/g, "-"), o);
+  const map = new Map<string, string>(Object.keys(en.edits.pages).map((slug) => [slug, slug[0].toUpperCase() + slug.slice(1)]));
+  for (const s of sarees) {
+    for (const o of s.occasions) {
+      const slug = occasionSlug(o);
+      if (slug && !map.has(slug)) map.set(slug, o);
+    }
+  }
   return [...map].map(([slug, label]) => ({ slug, label }));
 }
 

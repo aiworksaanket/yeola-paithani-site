@@ -26,11 +26,25 @@ export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "").replace(/^0+/, "");
 }
 
+/**
+ * A phone number as WhatsApp and tel: links need it: digits only, with the country code. Owners
+ * type 98765 43210, 098765 43210 or +91 98765 43210; a bare 10-digit number is an Indian one.
+ */
+export function phoneNumber(value: string): string {
+  const digits = digitsOnly(value).replace(/^910(?=\d{10}$)/, "91");
+  return digits.length === 10 ? `91${digits}` : digits;
+}
+
+/** A full international number has 11 to 15 digits. The placeholder 91XXXXXXXXXX has two. */
+export function isPhoneNumber(value: string): boolean {
+  return /^\d{11,15}$/.test(value);
+}
+
 /** content/site.ts, with the WhatsApp number from NEXT_PUBLIC_WHATSAPP_NUMBER when it is set. */
 export function defaultShop(): ShopDetails {
   return {
     shopName: site.shopName,
-    whatsappNumber: digitsOnly(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "") || site.whatsappNumber,
+    whatsappNumber: phoneNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "") || site.whatsappNumber,
     phone: "",
     address: site.address,
     hours: site.hours,

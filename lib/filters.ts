@@ -10,38 +10,37 @@ export type Filters = Partial<Record<FilterKey, string>>;
 
 export const FILTER_KEYS: FilterKey[] = ["type", "colour", "motif", "price", "occasion", "available"];
 
+/** Each band goes up to and including `upTo`, starting just above the band before it. */
 export const PRICE_BANDS = [
-  { id: "5-10", min: 5000, max: 10000 },
-  { id: "10-20", min: 10000, max: 20000 },
-  { id: "20-30", min: 20000, max: 30000 },
-  { id: "30+", min: 30000, max: Infinity },
+  { id: "0-5", upTo: 4999 },
+  { id: "5-10", upTo: 10000 },
+  { id: "10-20", upTo: 20000 },
+  { id: "20-30", upTo: 30000 },
+  { id: "30+", upTo: Infinity },
 ] as const;
 
 export const SORTS = ["featured", "newest", "price-asc", "price-desc"] as const;
 export type Sort = (typeof SORTS)[number];
 
 /**
- * Bands read as labelled: "₹5k to 10k" includes both ends, later bands start just above
- * the previous one, and "Above ₹30k" means more than ₹30,000.
+ * Bands read as labelled: "Under ₹5k" stops at ₹4,999, "₹5k to 10k" includes both ends, later bands
+ * start just above the previous one, and "Above ₹30k" means more than ₹30,000.
  */
-export function priceBand(price: number): string | null {
-  const band = PRICE_BANDS.find((b, i) => (i === 0 ? price >= b.min : price > b.min) && price <= b.max);
-  return band ? band.id : null;
+export function priceBand(price: number): string {
+  return PRICE_BANDS.find((b) => price <= b.upTo)!.id;
 }
 
-/** The values a saree has for one filter (occasions can be several). */
+/** The values a saree has for one filter (occasions can be several). A detail left empty is no value. */
 function valuesOf(saree: CardSaree, key: FilterKey): string[] {
   switch (key) {
     case "type":
       return [saree.type];
     case "colour":
-      return [saree.colour];
+      return saree.colour ? [saree.colour] : [];
     case "motif":
-      return [saree.motif];
-    case "price": {
-      const band = priceBand(saree.price);
-      return band ? [band] : [];
-    }
+      return saree.motif ? [saree.motif] : [];
+    case "price":
+      return [priceBand(saree.price)];
     case "occasion":
       return saree.occasions ?? [];
     case "available":
@@ -49,16 +48,25 @@ function valuesOf(saree: CardSaree, key: FilterKey): string[] {
   }
 }
 
+/** Commas separate values, so a comma inside one ("Green, gold") is written %2C. */
+const packValue = (value: string) => value.replace(/%/g, "%25").replace(/,/g, "%2C");
+const unpackValue = (value: string) => value.replace(/%2C/gi, ",").replace(/%25/g, "%");
+
 /** The chosen values of one filter, as a list. */
 export function chosen(filters: Filters, key: FilterKey): string[] {
-  return (filters[key] ?? "").split(",").filter(Boolean);
+  return (filters[key] ?? "").split(",").filter(Boolean).map(unpackValue);
+}
+
+/** The collection with one filter value chosen, for links. */
+export function filterHref(key: FilterKey, value: string): string {
+  return `/collection?${key}=${encodeURIComponent(packValue(value))}`;
 }
 
 /** Add or remove one value of a filter. */
 export function toggleValue(filters: Filters, key: FilterKey, value: string): Filters {
   const now = chosen(filters, key);
   const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
-  return { ...filters, [key]: next.length ? next.join(",") : undefined };
+  return { ...filters, [key]: next.length ? next.map(packValue).join(",") : undefined };
 }
 
 export function parseFilters(params: URLSearchParams): Filters {
@@ -155,13 +163,22 @@ export function countFor(sarees: CardSaree[], filters: Filters, key: FilterKey, 
   return sarees.filter((s) => matches(s, filters, key) && valuesOf(s, key).includes(value)).length;
 }
 
-/** Search over code, name, colour and motif. Every word must match somewhere. */
+/** "Wedding guest" gives "wedding-guest", for /edit/wedding-guest. Upper and lower case count as the same. */
+export function occasionSlug(occasion: string): string {
+  return occasion.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+}
+
+export function hasOccasion(saree: { occasions: string[] }, slug: string): boolean {
+  return saree.occasions.some((o) => occasionSlug(o) === slug);
+}
+
+/** Search over code (with or without its dash), name, weave, colour, motif and occasions. Every word must match somewhere. */
 export function searchSarees<T extends CardSaree>(sarees: T[], query: string): T[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return sortForDisplay(
     sarees.filter((s) => {
-      const hay = `${s.code} ${s.name} ${s.colour} ${s.motif}`.toLowerCase();
+      const hay = `${s.code} ${s.code.replace(/-/g, "")} ${s.name} ${s.type} Paithani ${s.colour} ${s.motif} ${s.occasions.join(" ")}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     }),
   );
@@ -169,7 +186,7 @@ export function searchSarees<T extends CardSaree>(sarees: T[], query: string): T
 
 /** Distinct colours and motifs that have sarees, for the menu and search. */
 export function facets(sarees: CardSaree[]) {
-  const uniq = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b));
+  const uniq = (list: string[]) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b));
   return {
     colours: uniq(sarees.map((s) => s.colour)),
     motifs: uniq(sarees.map((s) => s.motif)),

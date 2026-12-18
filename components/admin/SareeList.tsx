@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { setSareeStatus } from "@/app/admin/actions";
 import { admin } from "@/content/admin";
+import { attempt } from "@/lib/attempt";
 import { rupees } from "@/lib/format";
 import type { SareeStatus } from "@/lib/types";
 
@@ -23,8 +24,11 @@ const FILTERS = ["All", "Available", "Reserved", "Sold", "Hidden"];
 const DOT: Record<string, string> = { Available: "bg-[#3d7a5a]", Reserved: "bg-zari", Sold: "bg-wine", Hidden: "bg-muted" };
 
 /** Search, filter by status, and one tap to mark a saree Sold (or Available again). */
-export function SareeList({ sarees: initial, initialShow }: { sarees: ListSaree[]; initialShow: string }) {
-  const [sarees, setSarees] = useState(initial);
+export function SareeList({ sarees: saved, initialShow }: { sarees: ListSaree[]; initialShow: string }) {
+  // A tap shows at once; the saved list comes back with the answer and takes over.
+  const [sarees, setStatus] = useOptimistic(saved, (all, change: Pick<ListSaree, "code" | "status">) =>
+    all.map((x) => (x.code === change.code ? { ...x, ...change } : x)),
+  );
   const [query, setQuery] = useState("");
   const [show, setShow] = useState(FILTERS.includes(initialShow) ? initialShow : "All");
   const [notice, setNotice] = useState("");
@@ -41,14 +45,10 @@ export function SareeList({ sarees: initial, initialShow }: { sarees: ListSaree[
 
   const toggleSold = (s: ListSaree) => {
     const next: SareeStatus = s.status === "Sold" ? "Available" : "Sold";
-    setSarees((all) => all.map((x) => (x.code === s.code ? { ...x, status: next } : x)));
     start(async () => {
-      const r = await setSareeStatus(s.code, next);
-      if (r.ok) setNotice(t.changed(s.code, admin.status[next]));
-      else {
-        setSarees((all) => all.map((x) => (x.code === s.code ? { ...x, status: s.status } : x)));
-        setNotice(admin.form.errors.save);
-      }
+      setStatus({ code: s.code, status: next });
+      const r = await attempt(() => setSareeStatus(s.code, next));
+      setNotice(r?.ok ? t.changed(s.code, admin.status[next]) : admin.form.errors.save);
     });
   };
 

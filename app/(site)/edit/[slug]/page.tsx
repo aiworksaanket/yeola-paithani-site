@@ -7,11 +7,15 @@ import { SareeGrid } from "@/components/SareeGrid";
 import { en } from "@/content/en";
 import { getShop } from "@/lib/shop";
 import { getOccasions, getSarees } from "@/lib/catalog";
-import { FILTER_KEYS, sortForDisplay } from "@/lib/filters";
+import { FILTER_KEYS, hasOccasion, sortForDisplay } from "@/lib/filters";
 import { toCard } from "@/lib/types";
 
 /** Edit pages are already one occasion, so they offer every filter but that one. */
 const EDIT_KEYS = FILTER_KEYS.filter((k) => k !== "occasion");
+
+// A save in /admin clears the built pages; this lets them render again on the next visit. Without it
+// they answer with an error, as the header reads the address outside a Suspense boundary.
+export const instant = false;
 
 /** Ad landing pages, one per occasion tag in the catalog: /edit/bridal, /edit/festive. */
 export async function generateStaticParams() {
@@ -19,7 +23,17 @@ export async function generateStaticParams() {
   return occasions.map((o) => ({ slug: o.slug }));
 }
 
-async function copyFor(slug: string) {
+/** A slug in another script (a Marathi occasion, say) arrives percent-encoded. */
+function decodeSlug(param: string): string {
+  try {
+    return decodeURIComponent(param).normalize("NFC").toLowerCase();
+  } catch {
+    return param;
+  }
+}
+
+async function copyFor(param: string) {
+  const slug = decodeSlug(param);
   const occasion = (await getOccasions()).find((o) => o.slug === slug);
   if (!occasion) return null;
   return { occasion, copy: en.edits.pages[slug] ?? en.edits.fallback(occasion.label) };
@@ -32,10 +46,10 @@ export async function generateMetadata({ params }: PageProps<"/edit/[slug]">): P
 
 async function Edit({ params }: Pick<PageProps<"/edit/[slug]">, "params">) {
   const shop = await getShop();
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const found = await copyFor(slug);
   if (!found) notFound();
-  const sarees = sortForDisplay((await getSarees()).filter((s) => s.occasions.includes(found.occasion.label))).map(toCard);
+  const sarees = sortForDisplay((await getSarees()).filter((s) => hasOccasion(s, slug))).map(toCard);
   const bridal = slug === "bridal";
 
   return (

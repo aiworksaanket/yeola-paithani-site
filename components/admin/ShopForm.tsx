@@ -4,13 +4,25 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveShop, type ShopInput } from "@/app/admin/actions";
 import { admin } from "@/content/admin";
+import { attempt } from "@/lib/attempt";
+import { isPhoneNumber, phoneNumber } from "@/lib/shopDetails";
 
 const t = admin.shop;
 
-export function ShopForm({ initial }: { initial: ShopInput }) {
+type Note = { ok: boolean; text: string } | null;
+
+/**
+ * The fields start again from what was saved (a number typed as 98765 43210 comes back with its 91),
+ * while the "Saved" note lives out here so it stays on screen.
+ */
+export function ShopForm({ initial, version }: { initial: ShopInput; version: string }) {
+  const [note, setNote] = useState<Note>(null);
+  return <ShopFields key={version} initial={initial} note={note} setNote={setNote} />;
+}
+
+function ShopFields({ initial, note, setNote }: { initial: ShopInput; note: Note; setNote: (n: Note) => void }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof ShopInput>(key: K, value: ShopInput[K]) => setV((x) => ({ ...x, [key]: value }));
 
@@ -36,14 +48,17 @@ export function ShopForm({ initial }: { initial: ShopInput }) {
         e.preventDefault();
         setNote(null);
         start(async () => {
-          const r = await saveShop(v);
-          setNote(r.ok ? { ok: true, text: t.saved } : { ok: false, text: admin.form.errors.save });
-          if (r.ok) router.refresh();
+          const r = await attempt(() => saveShop(v));
+          if (r?.ok) {
+            setNote({ ok: true, text: t.saved });
+            router.refresh();
+          } else setNote({ ok: false, text: t.errors[(r?.error ?? "save") as keyof typeof t.errors] ?? t.errors.save });
         });
       }}
     >
       {input("name", t.name)}
       {input("whatsappNumber", t.whatsapp, { help: t.whatsappHelp, mode: "tel" })}
+      {!isPhoneNumber(phoneNumber(initial.whatsappNumber)) && <p className="mt-2 text-[14px] text-wine">{t.whatsappSample}</p>}
       {input("phone", t.phone, { help: t.phoneHelp, mode: "tel" })}
       {input("address", t.address)}
       {input("hours", t.hours)}

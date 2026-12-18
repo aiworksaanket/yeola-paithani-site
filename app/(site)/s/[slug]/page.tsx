@@ -26,7 +26,8 @@ export const instant = false;
 
 export async function generateStaticParams() {
   const sarees = await getSarees();
-  return sarees.map((s) => ({ slug: s.slug }));
+  // Next needs at least one address, even for a shop with no sarees yet; "none" shows the not-found page.
+  return sarees.length ? sarees.map((s) => ({ slug: s.slug })) : [{ slug: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Promise<Metadata> {
@@ -35,8 +36,9 @@ export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Prom
   if (!saree) return { title: t.notFound };
   return {
     title: `${saree.name} (${saree.code})`,
-    description: saree.description,
-    openGraph: saree.photos[0] ? { images: [{ url: saree.photos[0] }] } : undefined,
+    description: saree.description || `${saree.name}. ${saree.type === "Pure" ? en.labels.pureLong : en.labels.semiLong}.`,
+    // No photo yet: the shop's own share picture (app/layout.tsx) stays.
+    ...(saree.photos[0] ? { openGraph: { type: "website", locale: "en_IN", images: [{ url: saree.photos[0] }] } } : {}),
   };
 }
 
@@ -67,7 +69,8 @@ async function SareeDetail({ params }: Pick<PageProps<"/s/[slug]">, "params">) {
   // Same colour or motif first, then the rest; never the saree itself.
   const others = sortForDisplay(all.filter((s) => s.slug !== saree.slug));
   const word = (v: string) => v.toLowerCase().split(/[\s(),]+/)[0];
-  const close = (s: (typeof all)[number]) => s.colour === saree.colour || word(s.motif) === word(saree.motif);
+  const same = (a: string, b: string) => a !== "" && a === b; // two blanks have nothing in common
+  const close = (s: (typeof all)[number]) => same(s.colour, saree.colour) || same(word(s.motif), word(saree.motif));
   const alsoLike = [...others.filter(close), ...others.filter((s) => !close(s))].slice(0, 8).map(toCard);
 
   return (
@@ -116,7 +119,7 @@ async function SareeDetail({ params }: Pick<PageProps<"/s/[slug]">, "params">) {
             </li>
           </ul>
 
-          <p className="measure mt-6">{saree.description}</p>
+          {saree.description && <p className="measure mt-6">{saree.description}</p>}
 
           <h2 className="sr-only">{t.detailsTitle}</h2>
           <dl className="mt-5 grid gap-1 text-[0.875rem] leading-relaxed">
